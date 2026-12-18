@@ -3,63 +3,219 @@ import 'dart:ui';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 
-/// Apple-style glass surface: backdrop blur, translucent fill, hairline
-/// light border and a faint chromatic fringe (cyan / magenta / orange)
-/// along the edge. Use sparingly — nav bars, sheets, floating controls —
-/// never over every row of a scrolling list.
+/// Liquid-glass surface (reference-led): clear, not milky.
+/// Low blur so content behind stays legible, a translucent fill that
+/// keeps text contrast in both modes, a 1px specular rim (bright at
+/// the top, fading down the sides, with a whisper of chromatic fringe
+/// only at the corners) and a soft, wide shadow.
+/// Use sparingly — floating nav, sheets, segmented controls — never
+/// over every row of a scrolling list.
 class Glass extends StatelessWidget {
   final Widget child;
   final double radius;
   final EdgeInsetsGeometry? padding;
-  const Glass(
-      {super.key, required this.child, this.radius = 22, this.padding});
+
+  /// Overrides [radius] when only some corners are rounded (sheets).
+  final BorderRadius? borderRadius;
+  final double blur;
+  const Glass({
+    super.key,
+    required this.child,
+    this.radius = 26,
+    this.padding,
+    this.borderRadius,
+    this.blur = 10,
+  });
 
   @override
   Widget build(BuildContext context) {
     final dark = Theme.of(context).brightness == Brightness.dark;
-    final border = BorderRadius.circular(radius);
-    return ClipRRect(
-      borderRadius: border,
-      child: BackdropFilter(
-        filter: ImageFilter.blur(sigmaX: 18, sigmaY: 18),
-        child: Container(
-          padding: padding,
-          decoration: BoxDecoration(
-            borderRadius: border,
-            color: dark
-                ? Colors.white.withValues(alpha: 0.08)
-                : Colors.white.withValues(alpha: 0.62),
-            border: Border.all(
-              color: dark
-                  ? Colors.white.withValues(alpha: 0.16)
-                  : Colors.white.withValues(alpha: 0.75),
-              width: 0.8,
-            ),
-            gradient: LinearGradient(
-              begin: Alignment.topLeft,
-              end: Alignment.bottomRight,
-              colors: [
-                const Color(0xFF7DE7FF).withValues(alpha: dark ? 0.05 : 0.10),
-                Colors.transparent,
-                const Color(0xFFFF7DE9).withValues(alpha: dark ? 0.04 : 0.07),
-                const Color(0xFFED5325).withValues(alpha: 0.05),
-              ],
-              stops: const [0, 0.35, 0.8, 1],
-            ),
-            boxShadow: [
-              BoxShadow(
-                color: Colors.black.withValues(alpha: dark ? 0.35 : 0.08),
-                blurRadius: 24,
-                offset: const Offset(0, 8),
+    final corners = borderRadius ?? BorderRadius.circular(radius);
+    return DecoratedBox(
+      decoration: BoxDecoration(
+        borderRadius: corners,
+        boxShadow: [
+          BoxShadow(
+            color: Colors.black.withValues(alpha: dark ? 0.45 : 0.10),
+            blurRadius: 32,
+            spreadRadius: -6,
+            offset: const Offset(0, 12),
+          ),
+        ],
+      ),
+      child: ClipRRect(
+        borderRadius: corners,
+        child: BackdropFilter(
+          filter: ImageFilter.blur(sigmaX: blur, sigmaY: blur),
+          child: Stack(
+            children: [
+              Container(
+                padding: padding,
+                decoration: BoxDecoration(
+                  borderRadius: corners,
+                  gradient: LinearGradient(
+                    begin: Alignment.topCenter,
+                    end: Alignment.bottomCenter,
+                    colors: dark
+                        ? [
+                            Colors.white.withValues(alpha: 0.13),
+                            Colors.white.withValues(alpha: 0.08),
+                          ]
+                        : [
+                            Colors.white.withValues(alpha: 0.72),
+                            Colors.white.withValues(alpha: 0.58),
+                          ],
+                  ),
+                ),
+                child: child,
+              ),
+              // Specular rim + top highlight, drawn above the fill but
+              // below nothing interactive.
+              Positioned.fill(
+                child: IgnorePointer(
+                  child: CustomPaint(
+                    painter: _RimPainter(corners: corners, dark: dark),
+                  ),
+                ),
               ),
             ],
           ),
-          child: child,
         ),
       ),
     );
   }
 }
+
+/// 1px rim: brightest along the top edge, fading down the sides,
+/// with faint cyan (top-left) / warm (bottom-right) fringe at the
+/// corners only. This is the Liquid Glass specular edge.
+class _RimPainter extends CustomPainter {
+  final BorderRadius corners;
+  final bool dark;
+  const _RimPainter({required this.corners, required this.dark});
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    final rect = Offset.zero & size;
+    final rrect = corners.resolve(TextDirection.ltr).toRRect(rect);
+    final inset = rrect.deflate(0.5);
+    final topAlpha = dark ? 0.55 : 0.95;
+    final sideAlpha = dark ? 0.16 : 0.45;
+    final paint = Paint()
+      ..style = PaintingStyle.stroke
+      ..strokeWidth = 1
+      ..shader = LinearGradient(
+        begin: Alignment.topLeft,
+        end: Alignment.bottomRight,
+        colors: [
+          const Color(0xFF9BE8FF).withValues(alpha: topAlpha * 0.55),
+          Colors.white.withValues(alpha: topAlpha),
+          Colors.white.withValues(alpha: sideAlpha),
+          Colors.white.withValues(alpha: sideAlpha * 0.5),
+          const Color(0xFFFFC4A3).withValues(alpha: sideAlpha * 0.8),
+        ],
+        stops: const [0, 0.18, 0.45, 0.8, 1],
+      ).createShader(rect);
+    canvas.drawRRect(inset, paint);
+    // Soft inner top highlight just below the rim.
+    final highlight = Paint()
+      ..style = PaintingStyle.stroke
+      ..strokeWidth = 1.4
+      ..shader = LinearGradient(
+        begin: Alignment.topCenter,
+        end: Alignment.bottomCenter,
+        colors: [
+          Colors.white.withValues(alpha: dark ? 0.18 : 0.35),
+          Colors.white.withValues(alpha: 0),
+        ],
+        stops: const [0, 0.12],
+      ).createShader(rect);
+    canvas.drawRRect(rrect.deflate(1.6), highlight);
+  }
+
+  @override
+  bool shouldRepaint(_RimPainter old) =>
+      old.corners != corners || old.dark != dark;
+}
+
+/// Normalised bottom-sheet shell: radius 28 top corners, centred drag
+/// handle with real top padding, heading inset 24 and clear of the
+/// curve, content padded 24 horizontally and 24 + safe-area below.
+class GlassSheet extends StatelessWidget {
+  final String? heading;
+  final List<Widget> children;
+  final ScrollController? controller;
+  final bool scrollable;
+  const GlassSheet({
+    super.key,
+    this.heading,
+    required this.children,
+    this.controller,
+    this.scrollable = true,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    final dark = Theme.of(context).brightness == Brightness.dark;
+    final bottom = MediaQuery.paddingOf(context).bottom;
+    final content = <Widget>[
+      const SizedBox(height: 12),
+      Center(
+        child: Container(
+          width: 40,
+          height: 5,
+          decoration: BoxDecoration(
+            color: dark
+                ? Colors.white.withValues(alpha: 0.35)
+                : Colors.black.withValues(alpha: 0.22),
+            borderRadius: BorderRadius.circular(99),
+          ),
+        ),
+      ),
+      const SizedBox(height: 20),
+      if (heading != null) ...[
+        Text(
+          heading!,
+          style: const TextStyle(
+            fontSize: 24,
+            height: 1.15,
+            fontWeight: FontWeight.w700,
+            letterSpacing: -0.3,
+          ),
+        ),
+        const SizedBox(height: 16),
+      ],
+      ...children,
+      SizedBox(height: 24 + bottom),
+    ];
+    return Glass(
+      borderRadius:
+          const BorderRadius.vertical(top: Radius.circular(28)),
+      child: scrollable
+          ? ListView(
+              controller: controller,
+              padding: const EdgeInsets.symmetric(horizontal: 24),
+              children: content,
+            )
+          : Padding(
+              padding: const EdgeInsets.symmetric(horizontal: 24),
+              child: Column(
+                mainAxisSize: MainAxisSize.min,
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: content,
+              ),
+            ),
+    );
+  }
+}
+
+/// Sheet entrance: smooth ease-out morph, no bounce.
+const AnimationStyle folioSheetAnimation = AnimationStyle(
+  curve: Curves.easeOutCubic,
+  reverseCurve: Curves.easeInCubic,
+  duration: Duration(milliseconds: 420),
+  reverseDuration: Duration(milliseconds: 300),
+);
 
 /// Smooth fade + gentle rise page transition.
 Route<T> folioRoute<T>(Widget page) {

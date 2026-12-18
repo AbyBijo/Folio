@@ -94,6 +94,72 @@ class _FolioAppState extends State<FolioApp> {
         elevation: 0,
         scrolledUnderElevation: 0,
       ),
+      cardTheme: CardThemeData(
+        color: dark ? const Color(0xFF1C1C1E) : Colors.white,
+        elevation: 0,
+        margin: EdgeInsets.zero,
+        shape: RoundedRectangleBorder(
+          borderRadius: BorderRadius.circular(26),
+          side: BorderSide(
+            color: dark
+                ? Colors.white.withValues(alpha: 0.08)
+                : Colors.black.withValues(alpha: 0.04),
+          ),
+        ),
+      ),
+      chipTheme: ChipThemeData(
+        shape: RoundedRectangleBorder(
+            borderRadius: BorderRadius.circular(99)),
+        side: BorderSide.none,
+        backgroundColor:
+            dark ? const Color(0xFF1C1C1E) : const Color(0xFFECECF0),
+        selectedColor: dark
+            ? Colors.white.withValues(alpha: 0.16)
+            : const Color(0xFFDEDDE3),
+        labelStyle: TextStyle(
+            color: dark ? Colors.white : const Color(0xFF1C1C1E),
+            fontWeight: FontWeight.w600),
+        padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 8),
+      ),
+      segmentedButtonTheme: SegmentedButtonThemeData(
+        style: ButtonStyle(
+          shape: WidgetStatePropertyAll(RoundedRectangleBorder(
+              borderRadius: BorderRadius.circular(99))),
+          side: const WidgetStatePropertyAll(BorderSide.none),
+          backgroundColor: WidgetStateProperty.resolveWith((states) =>
+              states.contains(WidgetState.selected)
+                  ? (dark
+                      ? Colors.white.withValues(alpha: 0.18)
+                      : const Color(0xFFDEDDE3))
+                  : (dark
+                      ? const Color(0xFF1C1C1E)
+                      : const Color(0xFFECECF0))),
+          foregroundColor: WidgetStatePropertyAll(
+              dark ? Colors.white : const Color(0xFF1C1C1E)),
+          padding: const WidgetStatePropertyAll(
+              EdgeInsets.symmetric(horizontal: 18, vertical: 12)),
+        ),
+      ),
+      dialogTheme: DialogThemeData(
+        backgroundColor: dark ? const Color(0xFF1C1C1E) : Colors.white,
+        shape: RoundedRectangleBorder(
+            borderRadius: BorderRadius.circular(28)),
+        insetPadding: const EdgeInsets.symmetric(horizontal: 24),
+      ),
+      sliderTheme: SliderThemeData(
+        activeTrackColor: folioOrange,
+        thumbColor: folioOrange,
+        inactiveTrackColor: dark
+            ? Colors.white.withValues(alpha: 0.18)
+            : Colors.black.withValues(alpha: 0.10),
+        trackHeight: 4,
+        thumbShape: const RoundSliderThumbShape(enabledThumbRadius: 11),
+        overlayShape: const RoundSliderOverlayShape(overlayRadius: 20),
+      ),
+      listTileTheme: const ListTileThemeData(
+        contentPadding: EdgeInsets.symmetric(horizontal: 20, vertical: 6),
+        minVerticalPadding: 10,
+      ),
     );
   }
 
@@ -452,7 +518,7 @@ class _LibraryScreenState extends State<LibraryScreen> {
           : Column(
               children: [
                 Padding(
-                  padding: const EdgeInsets.fromLTRB(16, 8, 16, 12),
+                  padding: const EdgeInsets.fromLTRB(20, 8, 20, 14),
                   child: SearchBar(
                     hintText: strings.search,
                     leading: const Icon(Icons.search),
@@ -463,7 +529,7 @@ class _LibraryScreenState extends State<LibraryScreen> {
                   height: 42,
                   child: ListView(
                     scrollDirection: Axis.horizontal,
-                    padding: const EdgeInsets.symmetric(horizontal: 16),
+                    padding: const EdgeInsets.symmetric(horizontal: 20),
                     children: [
                       for (final chip in [
                         ('all', strings.all),
@@ -490,7 +556,7 @@ class _LibraryScreenState extends State<LibraryScreen> {
                               'No documents yet.\nTap New or Import to begin.',
                               textAlign: TextAlign.center))
                       : ListView.builder(
-                          padding: const EdgeInsets.fromLTRB(16, 0, 16, 96),
+                          padding: const EdgeInsets.fromLTRB(20, 4, 20, 96),
                           itemCount: filtered.length,
                           itemBuilder: (context, i) {
                             final doc = filtered[i];
@@ -499,14 +565,16 @@ class _LibraryScreenState extends State<LibraryScreen> {
                             return Entrance(
                               index: i,
                               child: Card(
-                              margin: const EdgeInsets.only(bottom: 10),
+                              margin: const EdgeInsets.only(bottom: 12),
                               child: ListTile(
+                                contentPadding: const EdgeInsets.symmetric(
+                                    horizontal: 20, vertical: 12),
                                 leading: Container(
-                                  width: 44,
-                                  height: 56,
+                                  width: 48,
+                                  height: 60,
                                   decoration: BoxDecoration(
                                     color: docColor(doc.bg),
-                                    borderRadius: BorderRadius.circular(6),
+                                    borderRadius: BorderRadius.circular(12),
                                     border: Border.all(
                                         color: Colors.black12),
                                   ),
@@ -673,7 +741,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
                     fontWeight: FontWeight.w700)),
           ),
           Glass(
-            radius: 20,
+            radius: 26,
             child: Column(children: children),
           ),
         ],
@@ -686,7 +754,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
     return Scaffold(
       appBar: AppBar(title: Text(strings.settings)),
       body: ListView(
-        padding: const EdgeInsets.fromLTRB(16, 8, 16, 40),
+        padding: const EdgeInsets.fromLTRB(20, 8, 20, 40),
         children: [
           Text(strings.settings,
               style: const TextStyle(
@@ -813,6 +881,7 @@ class _EditorScreenState extends State<EditorScreen> {
   Timer? _saveTimer;
   String _saveState = 'Saved'; // localised on first change
   bool _preview = false;
+  int _inspectorIndex = 0;
   int _page = 0;
   double _zoom = 1;
   final List<String> _undo = [];
@@ -933,10 +1002,19 @@ class _EditorScreenState extends State<EditorScreen> {
 
   Future<void> _export(String kind) async {
     try {
+      if (kind == 'print') {
+        final bytes = await buildExactPdf(doc);
+        await FolioFiles.printPdf(_fileBase, bytes);
+        return;
+      }
       final Uint8List bytes;
       final String name;
       final String mime;
       if (kind == 'pdf') {
+        bytes = await buildExactPdf(doc);
+        name = '$_fileBase.pdf';
+        mime = 'application/pdf';
+      } else if (kind == 'pdfSearchable') {
         bytes = await buildPdf(doc);
         name = '$_fileBase.pdf';
         mime = 'application/pdf';
@@ -951,20 +1029,25 @@ class _EditorScreenState extends State<EditorScreen> {
       }
       final action = await showModalBottomSheet<String>(
         context: context,
-        showDragHandle: true,
-        builder: (context) => SafeArea(
-          child: Column(mainAxisSize: MainAxisSize.min, children: [
+        backgroundColor: Colors.transparent,
+        sheetAnimationStyle: folioSheetAnimation,
+        builder: (context) => GlassSheet(
+          heading: name,
+          scrollable: false,
+          children: [
             ListTile(
+              contentPadding: EdgeInsets.zero,
               leading: const Icon(Icons.save_alt),
               title: Text('Save $name'),
               onTap: () => Navigator.pop(context, 'save'),
             ),
             ListTile(
+              contentPadding: EdgeInsets.zero,
               leading: const Icon(Icons.share_outlined),
               title: Text('Share $name'),
               onTap: () => Navigator.pop(context, 'share'),
             ),
-          ]),
+          ],
         ),
       );
       if (action == 'save') {
@@ -1042,49 +1125,120 @@ class _EditorScreenState extends State<EditorScreen> {
       body: Column(
         children: [
           Padding(
-            padding: const EdgeInsets.fromLTRB(16, 4, 16, 10),
-            child: SegmentedButton<bool>(
-              segments: [
-                ButtonSegment(
-                    value: false,
-                    icon: const Icon(Icons.edit_outlined),
-                    label: Text(strings.write)),
-                ButtonSegment(
-                    value: true,
-                    icon: const Icon(Icons.visibility_outlined),
-                    label: Text(strings.preview)),
-              ],
-              selected: {_preview},
-              onSelectionChanged: (s) =>
-                  setState(() => _preview = s.first),
-            ),
+            padding: const EdgeInsets.fromLTRB(20, 6, 20, 14),
+            child: _modeCapsule(context),
           ),
           Expanded(child: _preview ? _previewBody() : _writeBody()),
           if (_preview) _pageControls(),
         ],
       ),
-      bottomNavigationBar: Padding(
-        padding: const EdgeInsets.fromLTRB(12, 0, 12, 12),
-        child: Glass(
-          radius: 26,
-          child: NavigationBar(
-            backgroundColor: Colors.transparent,
-            elevation: 0,
-        selectedIndex: 0,
-        onDestinationSelected: (i) => _openInspector(i),
-        destinations: [
-          NavigationDestination(
-              icon: Icon(Icons.text_fields), label: strings.text),
-          NavigationDestination(
-              icon: Icon(Icons.palette_outlined), label: strings.design),
-          NavigationDestination(
-              icon: Icon(Icons.description_outlined), label: strings.page),
-          NavigationDestination(
-              icon: Icon(Icons.image_outlined), label: strings.cover),
-          NavigationDestination(
-              icon: Icon(Icons.tune), label: strings.details),
-        ],
+      bottomNavigationBar: SafeArea(
+        top: false,
+        child: Padding(
+          padding: const EdgeInsets.fromLTRB(16, 4, 16, 12),
+          child: Glass(
+            radius: 99,
+            padding: const EdgeInsets.all(6),
+            child: Row(
+              children: [
+                for (final (i, item) in [
+                  (Icons.text_fields, strings.text),
+                  (Icons.palette_outlined, strings.design),
+                  (Icons.description_outlined, strings.page),
+                  (Icons.image_outlined, strings.cover),
+                  (Icons.tune, strings.details),
+                ].indexed)
+                  Expanded(child: _navItem(context, i, item.$1, item.$2)),
+              ],
+            ),
           ),
+        ),
+      ),
+    );
+  }
+
+  Widget _modeCapsule(BuildContext context) {
+    final dark = Theme.of(context).brightness == Brightness.dark;
+    Widget segment(bool value, IconData icon, String label) {
+      final selected = _preview == value;
+      return Expanded(
+        child: Pressable(
+          onTap: () => setState(() => _preview = value),
+          child: AnimatedContainer(
+            duration: const Duration(milliseconds: 320),
+            curve: Curves.easeOutCubic,
+            padding: const EdgeInsets.symmetric(vertical: 11),
+            decoration: BoxDecoration(
+              color: selected
+                  ? (dark
+                      ? Colors.white.withValues(alpha: 0.18)
+                      : const Color(0xFFDEDDE3))
+                  : Colors.transparent,
+              borderRadius: BorderRadius.circular(99),
+            ),
+            child: Row(
+              mainAxisAlignment: MainAxisAlignment.center,
+              children: [
+                Icon(icon, size: 18),
+                const SizedBox(width: 7),
+                Text(label,
+                    style: TextStyle(
+                        fontWeight:
+                            selected ? FontWeight.w700 : FontWeight.w500)),
+              ],
+            ),
+          ),
+        ),
+      );
+    }
+
+    return Container(
+      padding: const EdgeInsets.all(5),
+      decoration: BoxDecoration(
+        color: dark ? const Color(0xFF1C1C1E) : const Color(0xFFECECF0),
+        borderRadius: BorderRadius.circular(99),
+      ),
+      child: Row(children: [
+        segment(false, Icons.edit_outlined, strings.write),
+        segment(true, Icons.visibility_outlined, strings.preview),
+      ]),
+    );
+  }
+
+  Widget _navItem(
+      BuildContext context, int index, IconData icon, String label) {
+    final dark = Theme.of(context).brightness == Brightness.dark;
+    final selected = _inspectorIndex == index;
+    return Pressable(
+      onTap: () {
+        setState(() => _inspectorIndex = index);
+        _openInspector(index);
+      },
+      child: AnimatedContainer(
+        duration: const Duration(milliseconds: 320),
+        curve: Curves.easeOutCubic,
+        padding: const EdgeInsets.symmetric(vertical: 8),
+        decoration: BoxDecoration(
+          color: selected
+              ? (dark
+                  ? Colors.white.withValues(alpha: 0.16)
+                  : const Color(0xFFDEDDE3).withValues(alpha: 0.85))
+              : Colors.transparent,
+          borderRadius: BorderRadius.circular(99),
+        ),
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            Icon(icon, size: 21),
+            const SizedBox(height: 3),
+            Text(label,
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
+                style: TextStyle(
+                    fontSize: 11,
+                    fontWeight:
+                        selected ? FontWeight.w700 : FontWeight.w500)),
+          ],
         ),
       ),
     );
@@ -1092,7 +1246,7 @@ class _EditorScreenState extends State<EditorScreen> {
 
   Widget _writeBody() {
     return Padding(
-      padding: const EdgeInsets.fromLTRB(16, 0, 16, 16),
+      padding: const EdgeInsets.fromLTRB(20, 0, 20, 16),
       child: TextField(
         controller: _body,
         onChanged: (_) => _changed(bodyChanged: true),
@@ -1112,9 +1266,9 @@ class _EditorScreenState extends State<EditorScreen> {
           filled: true,
           fillColor: Theme.of(context).colorScheme.surface,
           border: OutlineInputBorder(
-              borderRadius: BorderRadius.circular(16),
+              borderRadius: BorderRadius.circular(26),
               borderSide: BorderSide.none),
-          contentPadding: const EdgeInsets.all(18),
+          contentPadding: const EdgeInsets.all(22),
         ),
       ),
     );
@@ -1220,8 +1374,8 @@ class _EditorScreenState extends State<EditorScreen> {
     showModalBottomSheet<void>(
       context: context,
       isScrollControlled: true,
-      showDragHandle: true,
       backgroundColor: Colors.transparent,
+      sheetAnimationStyle: folioSheetAnimation,
       builder: (context) => StatefulBuilder(
         builder: (context, setSheet) {
           void update(void Function() fn) {
@@ -1236,21 +1390,20 @@ class _EditorScreenState extends State<EditorScreen> {
             initialChildSize: 0.62,
             minChildSize: 0.35,
             maxChildSize: 0.92,
-            builder: (context, controller) => Glass(
-              radius: 28,
-              child: ListView(
+            builder: (context, controller) => GlassSheet(
+              heading: const [
+                'Text',
+                'Design',
+                'Page',
+                'Cover',
+                'Details'
+              ][index],
               controller: controller,
-              padding: const EdgeInsets.fromLTRB(20, 0, 20, 32),
               children: [
-                Text(
-                  const ['Text', 'Design', 'Page', 'Cover', 'Details'][index],
-                  style: const TextStyle(
-                      fontSize: 21, fontWeight: FontWeight.w700),
-                ),
-                const SizedBox(height: 12),
-                ..._inspectorFields(index, update),
+                for (final (i, field)
+                    in _inspectorFields(index, update).indexed)
+                  Entrance(index: i, child: field),
               ],
-              ),
             ),
           );
         },
@@ -1702,7 +1855,7 @@ class _EditorScreenState extends State<EditorScreen> {
       ValueChanged<String> onChanged,
       {Map<String, String>? labels}) {
     return Padding(
-      padding: const EdgeInsets.symmetric(vertical: 6),
+      padding: const EdgeInsets.symmetric(vertical: 8),
       child: DropdownButtonFormField<String>(
         initialValue: options.contains(value) ? value : options.first,
         decoration: InputDecoration(labelText: label),
@@ -1723,7 +1876,7 @@ class _EditorScreenState extends State<EditorScreen> {
         ? '${value.round()}$unit'
         : '${value.toStringAsFixed(2)}$unit';
     return Padding(
-      padding: const EdgeInsets.symmetric(vertical: 4),
+      padding: const EdgeInsets.symmetric(vertical: 8),
       child: Row(children: [
         Expanded(child: Text(label)),
         Text(display),
@@ -1742,7 +1895,7 @@ class _EditorScreenState extends State<EditorScreen> {
   Widget _textField(
       String label, String value, ValueChanged<String> onChanged) {
     return Padding(
-      padding: const EdgeInsets.symmetric(vertical: 6),
+      padding: const EdgeInsets.symmetric(vertical: 8),
       child: TextFormField(
         initialValue: value,
         decoration: InputDecoration(labelText: label),
@@ -1759,7 +1912,7 @@ class _EditorScreenState extends State<EditorScreen> {
       '#ed5325', '#ebad64', '#548466', '#8052cf', '#000000',
     ];
     return Padding(
-      padding: const EdgeInsets.symmetric(vertical: 6),
+      padding: const EdgeInsets.symmetric(vertical: 8),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
