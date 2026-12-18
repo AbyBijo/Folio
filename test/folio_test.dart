@@ -1,13 +1,16 @@
 import 'dart:convert';
+import 'dart:io';
 import 'dart:typed_data';
 
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:folio/file_import.dart';
 import 'package:folio/main.dart';
 import 'package:folio/models.dart';
 import 'package:folio/page_render.dart';
 import 'package:folio/pdf_editor.dart';
 import 'package:folio/text_utils.dart';
+import 'package:folio/ui_strings.dart';
 
 void main() {
   group('model', () {
@@ -213,4 +216,118 @@ void main() {
       expect(PdfStroke.fromJson('nope'), isNull);
     });
   });
+  group('1.3 strings', () {
+    test('EN/ML key parity and no empty Malayalam', () {
+      expect(FolioStrings.malayalam.keys.toSet(),
+          FolioStrings.english.keys.toSet());
+      for (final e in FolioStrings.malayalam.entries) {
+        expect(e.value.trim(), isNotEmpty, reason: e.key);
+      }
+      const ml = FolioStrings('ml');
+      expect(ml.exportPrintablePdf, contains('PDF'));
+      expect(ml.renderingPage(2, 9), contains('2'));
+      expect(ml.renderingPage(2, 9), contains('9'));
+      expect(ml.aboutDeveloper, isNotEmpty);
+    });
+  });
+
+  group('1.3 file import', () {
+    test('text, markdown, json folio body', () {
+      expect(extractImportedText('a.txt', utf8.encode(' hello ')).text,
+          'hello');
+      final folio = FolioDoc.blank('j')..body = 'Body text';
+      expect(
+          extractImportedText('x.folio.json', utf8.encode(folio.backupJson()))
+              .text,
+          'Body text');
+      expect(importKindFor('old.doc', Uint8List(0)),
+          ImportKind.docUnsupported);
+      expect(importKindFor('x.exe', Uint8List.fromList([0, 1])),
+          ImportKind.unsupported);
+    });
+
+    test('docx xml strip', () {
+      const xml = '<w:document><w:body>'
+          '<w:p><w:r><w:t>Hello &amp; welcome</w:t></w:r></w:p>'
+          '<w:p><w:r><w:t>Second</w:t></w:r><w:tab/>'
+          '<w:r><w:t>line</w:t></w:r></w:p>'
+          '</w:body></w:document>';
+      expect(docxXmlToText(xml), 'Hello & welcome\nSecond\tline');
+    });
+
+    test('docx stored and deflated zip entries', () {
+      const xml = '<w:p><w:t>Stored text</w:t></w:p>';
+      expect(extractDocxText(_zip({'word/document.xml': utf8.encode(xml)})),
+          'Stored text');
+      expect(
+          extractDocxText(
+              _zip({'word/document.xml': utf8.encode(xml)}, deflate: true)),
+          'Stored text');
+      expect(() => extractDocxText(Uint8List.fromList([1, 2, 3])),
+          throwsFormatException);
+    });
+
+    test('pdf Tj/TJ extraction, plain and flate', () {
+      const content = 'BT /F1 12 Tf (Hello PDF) Tj '
+          '[(Malayalam) -200 (text)] TJ ET';
+      final plain = _pdfWithStream(utf8.encode(content));
+      expect(extractPdfText(plain), contains('Hello PDF'));
+      expect(extractPdfText(plain), contains('Malayalam text'));
+      final flated =
+          _pdfWithStream(ZLibEncoder().convert(utf8.encode(content)));
+      expect(extractPdfText(flated), contains('Hello PDF'));
+      expect(extractPdfText(Uint8List.fromList(utf8.encode('%PDF junk'))),
+          isEmpty);
+    });
+  });
 }
+
+/// Minimal ZIP writer for DOCX tests (stored or raw-deflate).
+Uint8List _zip(Map<String, List<int>> entries, {bool deflate = false}) {
+  final out = BytesBuilder();
+  final central = BytesBuilder();
+  void u16(BytesBuilder b, int v) =>
+      b.add([v & 0xFF, (v >> 8) & 0xFF]);
+  void u32(BytesBuilder b, int v) => b.add(
+      [v & 0xFF, (v >> 8) & 0xFF, (v >> 16) & 0xFF, (v >> 24) & 0xFF]);
+  for (final entry in entries.entries) {
+    final name = utf8.encode(entry.key);
+    final data = deflate
+        ? ZLibEncoder(raw: true).convert(entry.value)
+        : entry.value;
+    final method = deflate ? 8 : 0;
+    final offset = out.length;
+    u32(out, 0x04034b50);
+    u16(out, 20); u16(out, 0); u16(out, method);
+    u16(out, 0); u16(out, 0);
+    u32(out, 0); // crc (not verified by reader)
+    u32(out, data.length); u32(out, entry.value.length);
+    u16(out, name.length); u16(out, 0);
+    out.add(name); out.add(data);
+
+    u32(central, 0x02014b50);
+    u16(central, 20); u16(central, 20); u16(central, 0);
+    u16(central, method); u16(central, 0); u16(central, 0);
+    u32(central, 0);
+    u32(central, data.length); u32(central, entry.value.length);
+    u16(central, name.length);
+    u16(central, 0); u16(central, 0); u16(central, 0); u16(central, 0);
+    u32(central, 0); u32(central, offset);
+    central.add(name);
+  }
+  final centralStart = out.length;
+  out.add(central.toBytes());
+  u32(out, 0x06054b50);
+  u16(out, 0); u16(out, 0);
+  u16(out, entries.length); u16(out, entries.length);
+  u32(out, central.length); u32(out, centralStart);
+  u16(out, 0);
+  return out.toBytes();
+}
+
+Uint8List _pdfWithStream(List<int> stream) {
+  final head = utf8.encode('%PDF-1.4\n1 0 obj\n<< /Length ${stream.length} >>\nstream\n');
+  final tail = utf8.encode('\nendstream\nendobj\n%%EOF');
+  return Uint8List.fromList([...head, ...stream, ...tail]);
+}
+
