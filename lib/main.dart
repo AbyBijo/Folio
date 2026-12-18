@@ -1031,9 +1031,9 @@ class _EditorScreenState extends State<EditorScreen> {
               decoration: BoxDecoration(
                   color: folioOrange,
                   borderRadius: BorderRadius.circular(10)),
-              child: const Center(
+              child: Center(
                   child: Text(strings.export,
-                      style: TextStyle(
+                      style: const TextStyle(
                           color: Colors.white, fontWeight: FontWeight.w700))),
             ),
           ),
@@ -1044,14 +1044,14 @@ class _EditorScreenState extends State<EditorScreen> {
           Padding(
             padding: const EdgeInsets.fromLTRB(16, 4, 16, 10),
             child: SegmentedButton<bool>(
-              segments: const [
+              segments: [
                 ButtonSegment(
                     value: false,
-                    icon: Icon(Icons.edit_outlined),
+                    icon: const Icon(Icons.edit_outlined),
                     label: Text(strings.write)),
                 ButtonSegment(
                     value: true,
-                    icon: Icon(Icons.visibility_outlined),
+                    icon: const Icon(Icons.visibility_outlined),
                     label: Text(strings.preview)),
               ],
               selected: {_preview},
