@@ -5,7 +5,7 @@ Malayalam, design with editorial themes, preview paginated pages with
 an illustrated cover, and export a searchable PDF with embedded fonts.
 
 - Application ID: `com.abybijo.folio` (debug: `com.abybijo.folio.dev`)
-- Version: 1.3.0
+- Version: 1.3.5
 - Reference interface: `reference/Folio.html`
 - Feature parity and honest gaps: `docs/parity.md`
 - Release signing: `docs/signing.md`
@@ -78,6 +78,38 @@ as such in the UI. Not included: text search/extraction, forms, OCR,
 redaction, true text replacement — PdfRenderer exposes no text and
 those need a full PDF engine; no fake controls are shown for them.
 
+
+## 1.3.5
+
+- Measured pagination: TextPainter layout with line splitting and a
+  reserved footer zone — no half-cut lines under the footer divider,
+  in Preview, printable PDF and searchable PDF.
+- Export filenames keep Malayalam titles (only path-illegal
+  characters removed); Untitled stays `Untitled.pdf`.
+- Library thumbnails show the actual first page (cover or page 1);
+  `Aa` only for completely empty documents.
+- About Developer: abybijo.web.app + Buy Me a Coffee.
+- Language switch shows a blur overlay with "Changing language" in
+  both languages.
+- Cover sheet opens at half height over the preview and only expands
+  when dragged.
+- Settings → Export quality: 150/200/300/400 DPI for printable PDF,
+  print and Edit-PDF export (default 200; searchable PDF is vector).
+- Micro-interactions throughout (press-scale, favourite-star pop,
+  trash/restore slide-out, sliding capsule selectors, slider thumb
+  feedback, success-check messages, directional page turns,
+  thumbnail fade-ins; all transform/opacity, reduced-motion aware).
+  Theme change in Settings uses the same blur overlay as language
+  change ("Light/Dark/System mode", localised) with the theme
+  applying mid-blur and colours gliding via AnimatedTheme.
+- APK size: release builds now use R8 minification + resource
+  shrinking (`android/app/proguard-rules.pro`). Audit: bundled
+  fonts total ~0.8 MB (all used, Malayalam included), the HTML
+  reference in `reference/` is NOT bundled as an asset, and the
+  only dependency is the pure-Dart `pdf` package — so the bulk of
+  a universal APK is the Flutter engine shipped for several ABIs.
+  The CI workflow therefore builds a split-per-ABI (arm64) release
+  APK for testing; that is the big saving, with no feature removed.
 
 ## 1.3.0
 
