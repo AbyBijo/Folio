@@ -5,7 +5,7 @@ Malayalam, design with editorial themes, preview paginated pages with
 an illustrated cover, and export a searchable PDF with embedded fonts.
 
 - Application ID: `com.abybijo.folio` (debug: `com.abybijo.folio.dev`)
-- Version: 1.0.0
+- Version: 1.1.0
 - Reference interface: `reference/Folio.html`
 - Feature parity and honest gaps: `docs/parity.md`
 - Release signing: `docs/signing.md`
@@ -21,9 +21,17 @@ and converted WOFF -> TTF), TXT/MD import (UTF-8/UTF-16),
 via Android save/share sheets. No account, no network, no storage
 permission (Storage Access Framework only).
 
-Phase 2: rich editing depth, templates, cover photo, custom fonts,
-Malayalam PDF shaping verification. Phase 3: Edit PDF workspace.
-See `docs/parity.md` - nothing unimplemented is shown as a control.
+## Phase 2 (this build, 1.1.0)
+
+Malayalam-safe PDF export (default renders pages with Flutter's text
+engine, exactly like Preview; searchable-text PDF remains as a labelled
+option), cover photo editor inside each project's Cover section
+(upload, full-background/lower-half, scale, X/Y, crop, overlay, drag
+to reposition), custom TTF/OTF font import, **bold**/*italic*/links,
+templates + presets, favourites/folders/trash, print via Android
+PrintManager, full-page Settings, English/Malayalam UI, glass
+Apple-style surfaces and motion, single-icon splash.
+Phase 3: Edit PDF workspace. See `docs/parity.md`.
 
 ## Build
 
@@ -41,7 +49,7 @@ generated without a Flutter SDK); dependency versions are pinned
 exactly in `pubspec.yaml` meanwhile.
 
 CI (`.github/workflows/ci.yml`) analyzes, tests and uploads
-`Folio-dev.apk` on every push/PR to `main`. Release
+`Folio-dev.apk` + `Folio-release-test.apk` on every push/PR to `main`. Release
 (`.github/workflows/release.yml`) needs the `android-release`
 environment secrets described in `docs/signing.md` and never falls
 back to debug signing.

@@ -1,6 +1,6 @@
 name: folio
 description: "Folio — PDF Studio. Offline document studio with Malayalam support."
-version: 1.0.0+1
+version: 1.1.0+2
 publish_to: "none"
 
 environment:
