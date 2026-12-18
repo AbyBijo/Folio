@@ -231,6 +231,53 @@ void main() {
     });
   });
 
+
+  group('1.3.5 pagination and filenames', () {
+    test('safeFileBase keeps Malayalam, strips illegal chars', () {
+      expect(safeFileBase('അമ്മപ്പൂർ ഒരു മായാ പ്രപഞ്ചം'),
+          'അമ്മപ്പൂർ ഒരു മായാ പ്രപഞ്ചം');
+      expect(safeFileBase(''), 'Untitled');
+      expect(safeFileBase('  '), 'Untitled');
+      expect(safeFileBase('a/b:c*d?e'), 'a b c d e');
+      expect(safeFileBase('...'), 'Untitled');
+    });
+
+    testWidgets('long Malayalam text paginates above footer zone',
+        (tester) async {
+      final doc = FolioDoc.blank('long')
+        ..cover = false
+        ..body = List.filled(
+                220,
+                'മഞ്ഞു മൂടിയ മലനിരകൾക്കിടയിൽ സൂര്യൻ പതുക്കെ ഉയർന്നു. '
+                'ദൂരെ ഒരു ചെറിയ വീടിന്റെ ജനാലയിൽ വെളിച്ചം തെളിഞ്ഞു.')
+            .join(' ');
+      final pages = paginateMeasured(doc);
+      expect(pages.length, greaterThan(3));
+      final bounds = pageContentBounds(doc);
+      expect(bounds.bottom, lessThan(doc.pageHeight - doc.margin));
+      // Every page's blocks fit the reserved content zone, and no
+      // words are lost or duplicated by line splitting.
+      final rejoined = pages
+          .expand((page) => page)
+          .map((b) => b.text)
+          .join(' ')
+          .split(RegExp(r'\s+'))
+          .where((w) => w.isNotEmpty)
+          .length;
+      expect(rejoined, wordCount(doc.body));
+      // Continuation chunks exist for the split paragraph.
+      expect(
+          pages.expand((page) => page).any((b) => b.continued), isTrue);
+    });
+
+    test('changing language strings exist in both languages', () {
+      expect(const FolioStrings('en').changingLanguage,
+          'Changing language');
+      expect(const FolioStrings('ml').changingLanguage, 'ഭാഷ മാറ്റുന്നു');
+      expect(const FolioStrings('ml').quality300, isNotEmpty);
+    });
+  });
+
   group('1.3 file import', () {
     test('text, markdown, json folio body', () {
       expect(extractImportedText('a.txt', utf8.encode(' hello ')).text,
