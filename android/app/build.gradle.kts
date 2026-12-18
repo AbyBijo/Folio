@@ -1,9 +1,11 @@
+import com.android.build.api.dsl.ApplicationExtension
 import java.io.FileInputStream
 import java.util.Properties
+import org.jetbrains.kotlin.gradle.dsl.JvmTarget
 
 plugins {
     id("com.android.application")
-    id("kotlin-android")
+    // AGP 9 built-in Kotlin: kotlin-android plugin removed (CI runs #1/#2).
     id("dev.flutter.flutter-gradle-plugin")
 }
 
@@ -19,7 +21,7 @@ if (keystorePropertiesFile.exists()) {
 val releaseStoreFile = keystoreProperties.getProperty("storeFile")
     ?.let { rootProject.file(it) }
 
-android {
+configure<ApplicationExtension> {
     namespace = "com.abybijo.folio"
     compileSdk = 37
     ndkVersion = flutter.ndkVersion
@@ -27,9 +29,6 @@ android {
     compileOptions {
         sourceCompatibility = JavaVersion.VERSION_17
         targetCompatibility = JavaVersion.VERSION_17
-    }
-    kotlinOptions {
-        jvmTarget = JavaVersion.VERSION_17.toString()
     }
 
     defaultConfig {
@@ -59,6 +58,12 @@ android {
             isShrinkResources = false
             if (keystorePropertiesFile.exists()) {
                 signingConfig = signingConfigs.getByName("release")
+            } else if (System.getenv("FOLIO_TEST_RELEASE") == "1") {
+                // CI test build only (user request 2026-12-18): release-mode
+                // APK signed with the debug key so it can be installed and
+                // tested. This is NOT a production release; the release
+                // workflow never sets this and still fails without secrets.
+                signingConfig = signingConfigs.getByName("debug")
             }
         }
     }
@@ -66,7 +71,7 @@ android {
 
 // Fail release packaging clearly when signing is not configured.
 tasks.configureEach {
-    if (name == "packageRelease" && !keystorePropertiesFile.exists()) {
+    if (name == "packageRelease" && !keystorePropertiesFile.exists() && System.getenv("FOLIO_TEST_RELEASE") != "1") {
         doFirst {
             throw GradleException(
                 "Release signing not configured: android/key.properties is missing. " +
@@ -78,4 +83,10 @@ tasks.configureEach {
 
 flutter {
     source = "../.."
+}
+
+kotlin {
+    compilerOptions {
+        jvmTarget = JvmTarget.JVM_17
+    }
 }
