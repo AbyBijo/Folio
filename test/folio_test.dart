@@ -5,6 +5,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:folio/main.dart';
 import 'package:folio/models.dart';
+import 'package:folio/page_render.dart';
 import 'package:folio/text_utils.dart';
 
 void main() {
@@ -118,5 +119,73 @@ void main() {
     expect(sampleBody, contains('മഞ്ഞു മൂടിയ'));
     expect(Uint8List.fromList(utf8.encode(sampleBody)).length,
         greaterThan(500));
+  });
+
+  group('phase 2', () {
+    test('cover photo fields round-trip and clamp', () {
+      final doc = FolioDoc.blank('c1')
+        ..art = 'PhotoLower'
+        ..photo = 'data:image/jpeg;base64,AAAA'
+        ..photoScale = 9
+        ..photoX = 0.5
+        ..photoCropL = 0.2
+        ..photoOverlay = 0.4
+        ..favourite = true
+        ..folder = 'Poems';
+      final back = FolioDoc.fromJson(
+          jsonDecode(jsonEncode(doc.toJson())) as Map<String, dynamic>);
+      expect(back.art, 'PhotoLower');
+      expect(back.hasPhoto, isTrue);
+      expect(back.photoScale, 3); // clamped
+      expect(back.photoX, 0.5);
+      expect(back.photoCropL, 0.2);
+      expect(back.favourite, isTrue);
+      expect(back.folder, 'Poems');
+      expect(back.trashed, isFalse);
+    });
+
+    test('old Photo art migrates', () {
+      final withPhoto = FolioDoc.fromDocMap(
+          'x', {'art': 'Photo', 'photo': 'data:image/png;base64,AA=='});
+      expect(withPhoto.art, 'PhotoFull');
+      final noPhoto = FolioDoc.fromDocMap('y', {'art': 'Photo'});
+      expect(noPhoto.art, 'Mountains');
+    });
+
+    test('inline bold italic link parsing', () {
+      final spans =
+          parseInline('a **bold** *it* [site](https://example.com) end', true);
+      expect(spans.map((s) => s.text).join(), 'a bold it site end');
+      expect(spans[1].bold, isTrue);
+      expect(spans[3].italic, isTrue);
+      expect(spans[5].link, 'https://example.com');
+      expect(parseInline('**raw**', false).single.text, '**raw**');
+      expect(plainInline('**bold**', true), 'bold');
+    });
+
+    test('backup fonts payload round-trip', () {
+      final doc = FolioDoc.blank('f1');
+      final json = doc.backupJson(fonts: [
+        {'key': 'K', 'name': 'My Font', 'data': 'AAAA'}
+      ]);
+      final fonts = FolioDoc.backupFonts(json);
+      expect(fonts.single['name'], 'My Font');
+      expect(FolioDoc.backupFonts('not json'), isEmpty);
+    });
+
+    test('photo data url mime', () {
+      expect(photoDataUrl('a.png', Uint8List.fromList([1])),
+          startsWith('data:image/png;base64,'));
+      expect(photoDataUrl('a.jpg', Uint8List.fromList([1])),
+          startsWith('data:image/jpeg;base64,'));
+    });
+
+    test('custom font family resolution', () {
+      final doc = FolioDoc.blank('cf')..font = 'custom:FolioCustom-X';
+      expect(doc.bodyFontFamily, 'FolioCustom-X');
+      final back = FolioDoc.fromJson(
+          jsonDecode(jsonEncode(doc.toJson())) as Map<String, dynamic>);
+      expect(back.font, 'custom:FolioCustom-X');
+    });
   });
 }
