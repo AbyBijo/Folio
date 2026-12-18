@@ -368,7 +368,7 @@ void paintMountains(Canvas canvas, Rect rect, Color ink, Color accent) {
 /// Render one page to PNG bytes at [pixelScale]x document points.
 Future<Uint8List> renderPagePng(
     FolioDoc doc, int page, int totalPages, ui.Image? photo,
-    {double pixelScale = 2.5}) async {
+    {double pixelScale = 2.0}) async {
   final recorder = ui.PictureRecorder();
   final canvas = Canvas(recorder);
   FolioPagePainter(
@@ -382,8 +382,14 @@ Future<Uint8List> renderPagePng(
   final image = await picture.toImage(
       (doc.pageWidth * pixelScale).round(),
       (doc.pageHeight * pixelScale).round());
-  final data = await image.toByteData(format: ui.ImageByteFormat.png);
-  image.dispose();
-  picture.dispose();
-  return data!.buffer.asUint8List();
+  try {
+    final data = await image.toByteData(format: ui.ImageByteFormat.png);
+    if (data == null) {
+      throw StateError('Page ${page + 1} could not be rendered');
+    }
+    return data.buffer.asUint8List();
+  } finally {
+    image.dispose();
+    picture.dispose();
+  }
 }

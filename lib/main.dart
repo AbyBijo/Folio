@@ -10,6 +10,7 @@ import 'package:flutter/services.dart';
 import 'glass.dart';
 import 'models.dart';
 import 'page_render.dart';
+import 'pdf_editor.dart';
 import 'pdf_export.dart';
 import 'store.dart';
 import 'text_utils.dart';
@@ -488,11 +489,18 @@ class _LibraryScreenState extends State<LibraryScreen> {
           FolioLogo(size: 28),
           SizedBox(width: 10),
           Text('Folio', style: TextStyle(fontWeight: FontWeight.w800)),
-          SizedBox(width: 8),
-          Text('PDF Studio',
-              style: TextStyle(fontSize: 13, color: Color(0xFF636366))),
         ]),
         actions: [
+          IconButton(
+              onPressed: () async {
+                try {
+                  await openPdfEditor(context, widget.store);
+                } catch (e) {
+                  _snack('Could not open PDF: $e');
+                }
+              },
+              icon: const Icon(Icons.picture_as_pdf_outlined),
+              tooltip: 'Open PDF'),
           IconButton(
               onPressed: _import,
               icon: const Icon(Icons.file_upload_outlined),
@@ -553,7 +561,7 @@ class _LibraryScreenState extends State<LibraryScreen> {
                   child: filtered.isEmpty
                       ? const Center(
                           child: Text(
-                              'No documents yet.\nTap New or Import to begin.',
+                              'No documents yet.\nTap New, Import, or Open PDF to begin.',
                               textAlign: TextAlign.center))
                       : ListView.builder(
                           padding: const EdgeInsets.fromLTRB(20, 4, 20, 96),
@@ -1000,18 +1008,63 @@ class _EditorScreenState extends State<EditorScreen> {
     return base.replaceAll(RegExp(r'[^\w\- ]+'), '').trim();
   }
 
-  Future<void> _export(String kind) async {
+  bool _exporting = false;
+
+  /// Exact-look bytes with honest fallback: if page rendering fails,
+  /// use the searchable exporter and say so, never fail silently.
+  Future<(Uint8List, bool)> _pdfBytes() async {
     try {
+      return (await buildExactPdf(doc), true);
+    } catch (_) {
+      return (await buildPdf(doc), false);
+    }
+  }
+
+  Future<void> _export(String kind) async {
+    if (_exporting) return;
+    _exporting = true;
+    var progressOpen = false;
+    void closeProgress() {
+      if (progressOpen && mounted) {
+        Navigator.of(context, rootNavigator: true).pop();
+      }
+      progressOpen = false;
+    }
+
+    try {
+      if (kind == 'pdf' || kind == 'pdfSearchable' || kind == 'print') {
+        progressOpen = true;
+        showDialog<void>(
+          context: context,
+          barrierDismissible: false,
+          builder: (context) => const AlertDialog(
+            content: Row(children: [
+              CircularProgressIndicator(),
+              SizedBox(width: 18),
+              Expanded(child: Text('Preparing PDF…')),
+            ]),
+          ),
+        );
+        // Let the dialog paint before the heavy render starts.
+        await Future<void>.delayed(const Duration(milliseconds: 60));
+      }
       if (kind == 'print') {
-        final bytes = await buildExactPdf(doc);
-        await FolioFiles.printPdf(_fileBase, bytes);
+        final (bytes, exact) = await _pdfBytes();
+        closeProgress();
+        final ok = await FolioFiles.printPdf(_fileBase, bytes);
+        if (!ok) {
+          _snack('Print could not start on this device');
+        } else if (!exact) {
+          _snack('Printed with searchable layout; Malayalam may not shape');
+        }
         return;
       }
       final Uint8List bytes;
       final String name;
       final String mime;
+      var exact = true;
       if (kind == 'pdf') {
-        bytes = await buildExactPdf(doc);
+        (bytes, exact) = await _pdfBytes();
         name = '$_fileBase.pdf';
         mime = 'application/pdf';
       } else if (kind == 'pdfSearchable') {
@@ -1026,6 +1079,11 @@ class _EditorScreenState extends State<EditorScreen> {
         bytes = Uint8List.fromList(utf8.encode(doc.backupJson()));
         name = '$_fileBase.folio.json';
         mime = 'application/json';
+      }
+      closeProgress();
+      if (!mounted) return;
+      if (!exact) {
+        _snack('Exact render failed; using searchable PDF instead');
       }
       final action = await showModalBottomSheet<String>(
         context: context,
@@ -1057,10 +1115,14 @@ class _EditorScreenState extends State<EditorScreen> {
         final ok = await FolioFiles.saveFile(name, mime, bytes);
         if (ok && mounted) _snack('Saved $name');
       } else if (action == 'share') {
-        await FolioFiles.shareFile(name, mime, bytes);
+        final ok = await FolioFiles.shareFile(name, mime, bytes);
+        if (!ok && mounted) _snack('Share could not start');
       }
     } catch (e) {
+      closeProgress();
       if (mounted) _snack('Export failed: $e');
+    } finally {
+      _exporting = false;
     }
   }
 
@@ -1112,8 +1174,9 @@ class _EditorScreenState extends State<EditorScreen> {
                   value: 'backup', child: Text('Export .folio.json backup')),
             ],
             child: Container(
-              margin: const EdgeInsets.symmetric(horizontal: 8, vertical: 10),
-              padding: const EdgeInsets.symmetric(horizontal: 14),
+              height: 42,
+              margin: const EdgeInsets.symmetric(horizontal: 8, vertical: 7),
+              padding: const EdgeInsets.symmetric(horizontal: 18),
               decoration: BoxDecoration(
                   color: folioOrange,
                   borderRadius: BorderRadius.circular(10)),
@@ -1682,11 +1745,18 @@ class _EditorScreenState extends State<EditorScreen> {
             value: doc.cover,
             onChanged: (v) => update(() => doc.cover = v),
           ),
+          if (!doc.cover)
+            const Padding(
+              padding: EdgeInsets.only(top: 4, bottom: 4),
+              child: Text('Enable cover to add a photo',
+                  style: TextStyle(color: Color(0xFF636366))),
+            ),
           _dropdown(
               'Artwork',
               doc.art,
               const ['Mountains', 'Plain', 'PhotoFull', 'PhotoLower'],
               (v) => update(() => doc.art = v),
+              enabled: doc.cover,
               labels: const {
                 'Mountains': 'Mountains',
                 'Plain': 'Plain',
@@ -1707,7 +1777,9 @@ class _EditorScreenState extends State<EditorScreen> {
           Row(children: [
             Expanded(
               child: FilledButton.icon(
-                onPressed: () async {
+                onPressed: !doc.cover
+                    ? null
+                    : () async {
                   final picked = await FolioFiles.pickImage();
                   if (picked == null) return;
                   final name = picked['name'] as String? ?? 'cover.jpg';
@@ -1718,11 +1790,10 @@ class _EditorScreenState extends State<EditorScreen> {
                   }
                   doc.photo = photoDataUrl(name, bytes);
                   if (!isPhoto) doc.art = 'PhotoFull';
-                  doc.cover = true;
                   await _loadPhoto();
-                  update(() {});
-                  setState(() => _preview = true);
-                },
+                        update(() {});
+                        setState(() => _preview = true);
+                      },
                 icon: const Icon(Icons.photo_library_outlined),
                 label: Text(doc.hasPhoto
                     ? 'Replace cover image'
@@ -1732,13 +1803,15 @@ class _EditorScreenState extends State<EditorScreen> {
             if (doc.hasPhoto) ...[
               const SizedBox(width: 8),
               OutlinedButton(
-                onPressed: () {
-                  update(() {
-                    doc.photo = '';
-                    if (isPhoto) doc.art = 'Mountains';
-                  });
-                  _loadPhoto();
-                },
+                onPressed: !doc.cover
+                    ? null
+                    : () {
+                        update(() {
+                          doc.photo = '';
+                          if (isPhoto) doc.art = 'Mountains';
+                        });
+                        _loadPhoto();
+                      },
                 child: const Text('Remove'),
               ),
             ],
@@ -1748,23 +1821,23 @@ class _EditorScreenState extends State<EditorScreen> {
             const Text(
                 'Drag the cover in Preview to reposition, or use the sliders.'),
             _slider('Photo scale', doc.photoScale, 0.5, 3, '×',
-                (v) => update(() => doc.photoScale = v)),
+                (v) => update(() => doc.photoScale = v), enabled: doc.cover),
             _slider('Photo X position', doc.photoX, -1, 1, '',
-                (v) => update(() => doc.photoX = v)),
+                (v) => update(() => doc.photoX = v), enabled: doc.cover),
             _slider('Photo Y position', doc.photoY, -1, 1, '',
-                (v) => update(() => doc.photoY = v)),
+                (v) => update(() => doc.photoY = v), enabled: doc.cover),
             _slider('Crop left', doc.photoCropL, 0, 0.45, '',
-                (v) => update(() => doc.photoCropL = v)),
+                (v) => update(() => doc.photoCropL = v), enabled: doc.cover),
             _slider('Crop right', doc.photoCropR, 0, 0.45, '',
-                (v) => update(() => doc.photoCropR = v)),
+                (v) => update(() => doc.photoCropR = v), enabled: doc.cover),
             _slider('Crop top', doc.photoCropT, 0, 0.45, '',
-                (v) => update(() => doc.photoCropT = v)),
+                (v) => update(() => doc.photoCropT = v), enabled: doc.cover),
             _slider('Crop bottom', doc.photoCropB, 0, 0.45, '',
-                (v) => update(() => doc.photoCropB = v)),
+                (v) => update(() => doc.photoCropB = v), enabled: doc.cover),
             _slider('Dark overlay', doc.photoOverlay, 0, 0.8, '',
-                (v) => update(() => doc.photoOverlay = v)),
+                (v) => update(() => doc.photoOverlay = v), enabled: doc.cover),
             TextButton(
-              onPressed: () => update(() {
+              onPressed: !doc.cover ? null : () => update(() {
                 doc.photoScale = 1;
                 doc.photoX = 0;
                 doc.photoY = 0;
@@ -1859,7 +1932,7 @@ class _EditorScreenState extends State<EditorScreen> {
 
   Widget _dropdown(String label, String value, List<String> options,
       ValueChanged<String> onChanged,
-      {Map<String, String>? labels}) {
+      {Map<String, String>? labels, bool enabled = true}) {
     return Padding(
       padding: const EdgeInsets.symmetric(vertical: 8),
       child: DropdownButtonFormField<String>(
@@ -1869,15 +1942,18 @@ class _EditorScreenState extends State<EditorScreen> {
           for (final o in options)
             DropdownMenuItem(value: o, child: Text(labels?[o] ?? o)),
         ],
-        onChanged: (v) {
-          if (v != null) onChanged(v);
-        },
+        onChanged: enabled
+            ? (v) {
+                if (v != null) onChanged(v);
+              }
+            : null,
       ),
     );
   }
 
   Widget _slider(String label, double value, double min, double max,
-      String unit, ValueChanged<double> onChanged) {
+      String unit, ValueChanged<double> onChanged,
+      {bool enabled = true}) {
     final display = value == value.roundToDouble()
         ? '${value.round()}$unit'
         : '${value.toStringAsFixed(2)}$unit';
@@ -1892,7 +1968,7 @@ class _EditorScreenState extends State<EditorScreen> {
               value: value.clamp(min, max),
               min: min,
               max: max,
-              onChanged: onChanged),
+              onChanged: enabled ? onChanged : null),
         ),
       ]),
     );

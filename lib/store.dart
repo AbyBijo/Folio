@@ -51,6 +51,34 @@ class FolioFiles {
   static Future<Map<String, dynamic>?> pickImage() =>
       _channel.invokeMapMethod<String, dynamic>('pickImage');
 
+  /// Pick a PDF via SAF; native copies it to cache and returns
+  /// {'name','path','size'} so large files never cross as bytes.
+  static Future<Map<String, dynamic>?> pickPdf() =>
+      _channel.invokeMapMethod<String, dynamic>('pickPdf');
+
+  /// Open a cached PDF with Android PdfRenderer.
+  /// Returns {'pageCount': int, 'sizes': [[wPt,hPt],...]}.
+  static Future<Map<String, dynamic>> pdfOpen(String path) async {
+    final r = await _channel
+        .invokeMapMethod<String, dynamic>('pdfOpen', {'path': path});
+    if (r == null) throw StateError('Could not open this PDF');
+    return r;
+  }
+
+  /// Render one page to PNG bytes at [width] pixels wide.
+  static Future<Uint8List> pdfRender(int page, int width) async {
+    final r = await _channel.invokeMethod<Uint8List>(
+        'pdfRender', {'page': page, 'width': width});
+    if (r == null) throw StateError('Could not render page ${page + 1}');
+    return r;
+  }
+
+  static Future<void> pdfClose() async {
+    try {
+      await _channel.invokeMethod<bool>('pdfClose');
+    } catch (_) {}
+  }
+
   /// Print a PDF through Android PrintManager.
   static Future<bool> printPdf(String name, Uint8List bytes) async {
     final ok = await _channel.invokeMethod<bool>('printPdf', {
@@ -216,6 +244,33 @@ class DocStore {
       } catch (_) {}
     }
     return out;
+  }
+
+  // ---- PDF annotations sidecar ---------------------------------------
+  Directory get _annotationsDir => Directory('${dir.path}/annotations');
+
+  String annotationKey(String name, int size) =>
+      '${name.replaceAll(RegExp(r'[^A-Za-z0-9]+'), '_')}-$size';
+
+  Future<Map<String, dynamic>> loadAnnotations(String key) async {
+    try {
+      final file = File('${_annotationsDir.path}/$key.json');
+      if (await file.exists()) {
+        final decoded = jsonDecode(await file.readAsString());
+        if (decoded is Map<String, dynamic>) return decoded;
+      }
+    } catch (_) {}
+    return <String, dynamic>{};
+  }
+
+  Future<void> saveAnnotations(
+      String key, Map<String, dynamic> data) async {
+    if (!await _annotationsDir.exists()) {
+      await _annotationsDir.create(recursive: true);
+    }
+    final tmp = File('${_annotationsDir.path}/$key.json.tmp');
+    await tmp.writeAsString(jsonEncode(data));
+    await tmp.rename('${_annotationsDir.path}/$key.json');
   }
 
   // ---- Templates ------------------------------------------------------

@@ -418,16 +418,21 @@ Future<Uint8List> buildExactPdf(FolioDoc doc) async {
     creator: 'Folio PDF Studio',
   );
   final format = PdfPageFormat(doc.pageWidth, doc.pageHeight);
-  for (var page = 0; page < totalPages; page++) {
-    final png = await renderPagePng(doc, page, totalPages, photo);
-    final image = pw.MemoryImage(png);
-    pdf.addPage(pw.Page(
-      pageFormat: format,
-      margin: pw.EdgeInsets.zero,
-      build: (context) => pw.Image(image,
-          width: doc.pageWidth, height: doc.pageHeight, fit: pw.BoxFit.fill),
-    ));
+  try {
+    for (var page = 0; page < totalPages; page++) {
+      final png = await renderPagePng(doc, page, totalPages, photo);
+      final image = pw.MemoryImage(png);
+      pdf.addPage(pw.Page(
+        pageFormat: format,
+        margin: pw.EdgeInsets.zero,
+        build: (context) => pw.Image(image,
+            width: doc.pageWidth, height: doc.pageHeight, fit: pw.BoxFit.fill),
+      ));
+      // Yield so the progress dialog keeps animating between pages.
+      await Future<void>.delayed(Duration.zero);
+    }
+    return await pdf.save();
+  } finally {
+    photo?.dispose();
   }
-  photo?.dispose();
-  return pdf.save();
 }
