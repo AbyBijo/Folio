@@ -1,0 +1,19 @@
+# Flutter / Dart
+.dart_tool/
+.packages
+build/
+.pub-cache/
+.pub/
+*.iml
+.idea/
+# Android signing — never commit
+android/key.properties
+android/debug.key.properties
+*.jks
+*.keystore
+*.p12
+key.properties
+# Local config
+android/local.properties
+# OS
+.DS_Store
