@@ -274,7 +274,7 @@ void main() {
       expect(const FolioStrings('en').changingLanguage,
           'Changing language');
       expect(const FolioStrings('ml').changingLanguage, 'ഭാഷ മാറ്റുന്നു');
-      expect(const FolioStrings('ml').quality300, isNotEmpty);
+      expect(const FolioStrings('ml').qualityName(300), isNotEmpty);
     });
   });
 
