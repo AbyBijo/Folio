@@ -1,3 +1,4 @@
+import 'dart:convert';
 import 'dart:typed_data';
 
 import 'package:flutter/services.dart' show rootBundle;
@@ -5,6 +6,7 @@ import 'package:pdf/pdf.dart';
 import 'package:pdf/widgets.dart' as pw;
 
 import 'models.dart';
+import 'page_render.dart';
 import 'text_utils.dart';
 
 PdfColor _color(String hex) {
@@ -96,6 +98,27 @@ pw.TextAlign _align(String align) {
   }
 }
 
+List<pw.TextSpan> _richSpans(
+    FolioDoc doc, String text, pw.TextStyle base, _Fonts fonts,
+    {bool bold = false}) {
+  final out = <pw.TextSpan>[];
+  for (final span in parseInline(text, doc.syntax)) {
+    out.addAll(_spans(
+      span.text,
+      base.copyWith(
+        font: (bold || span.bold) ? fonts.bodyBold : base.font,
+        fontStyle: span.italic ? pw.FontStyle.italic : pw.FontStyle.normal,
+        color: span.link != null ? _color(doc.accent) : base.color,
+        decoration:
+            span.link != null ? pw.TextDecoration.underline : null,
+      ),
+      fonts,
+      bold: bold || span.bold,
+    ));
+  }
+  return out;
+}
+
 pw.Widget _blockWidget(FolioDoc doc, Block block, _Fonts fonts) {
   final ink = _color(doc.ink);
   final accent = _color(doc.accent);
@@ -110,7 +133,7 @@ pw.Widget _blockWidget(FolioDoc doc, Block block, _Fonts fonts) {
   );
   final text = pw.RichText(
     text: pw.TextSpan(
-        children: _spans(block.text, style, fonts, bold: isHeading)),
+        children: _richSpans(doc, block.text, style, fonts, bold: isHeading)),
     textAlign: _align(doc.align),
   );
   switch (block.kind) {
@@ -222,8 +245,7 @@ pw.Widget _coverPage(FolioDoc doc, _Fonts fonts) {
     color: ink,
     lineSpacing: doc.titleSize * 0.21,
   );
-  return pw.Container(
-    color: _color(doc.bg),
+  final coverBody = pw.Container(
     padding: pw.EdgeInsets.all(doc.pageWidth * 0.1),
     child: pw.Column(
       crossAxisAlignment: cross,
@@ -264,6 +286,36 @@ pw.Widget _coverPage(FolioDoc doc, _Fonts fonts) {
               doc, doc.pageWidth * 0.8, doc.pageHeight * 0.34),
       ],
     ),
+  );
+  // Searchable path: photo is a simple full/lower image (exact crop,
+  // scale and overlay are honoured by the default exact-look export).
+  pw.Widget? photoWidget;
+  if ((doc.art == 'PhotoFull' || doc.art == 'PhotoLower') && doc.hasPhoto) {
+    try {
+      final bytes = base64Decode(doc.photo.substring(doc.photo.indexOf(',') + 1));
+      final image = pw.MemoryImage(bytes);
+      photoWidget = doc.art == 'PhotoFull'
+          ? pw.Image(image,
+              width: doc.pageWidth,
+              height: doc.pageHeight,
+              fit: pw.BoxFit.cover)
+          : pw.Positioned(
+              left: 0,
+              bottom: 0,
+              child: pw.Image(image,
+                  width: doc.pageWidth,
+                  height: doc.pageHeight * 0.48,
+                  fit: pw.BoxFit.cover));
+    } catch (_) {
+      photoWidget = null;
+    }
+  }
+  return pw.Container(
+    color: _color(doc.bg),
+    child: pw.Stack(children: [
+      if (photoWidget != null) photoWidget,
+      coverBody,
+    ]),
   );
 }
 
@@ -350,5 +402,32 @@ Future<Uint8List> buildPdf(FolioDoc doc) async {
       },
     ));
   }
+  return pdf.save();
+}
+
+/// Default export: each page rendered by Flutter's text engine, so
+/// Malayalam shaping matches the preview exactly (fixes crossed boxes).
+/// Pages are images inside the PDF; use [buildPdf] for searchable text.
+Future<Uint8List> buildExactPdf(FolioDoc doc) async {
+  final photo = await decodePhoto(doc);
+  final pages = paginate(doc);
+  final totalPages = pages.length + (doc.cover ? 1 : 0);
+  final pdf = pw.Document(
+    title: doc.title,
+    author: doc.author,
+    creator: 'Folio PDF Studio',
+  );
+  final format = PdfPageFormat(doc.pageWidth, doc.pageHeight);
+  for (var page = 0; page < totalPages; page++) {
+    final png = await renderPagePng(doc, page, totalPages, photo);
+    final image = pw.MemoryImage(png);
+    pdf.addPage(pw.Page(
+      pageFormat: format,
+      margin: pw.EdgeInsets.zero,
+      build: (context) => pw.Image(image,
+          width: doc.pageWidth, height: doc.pageHeight, fit: pw.BoxFit.fill),
+    ));
+  }
+  photo?.dispose();
   return pdf.save();
 }

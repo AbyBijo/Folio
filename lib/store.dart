@@ -1,5 +1,6 @@
 import 'dart:convert';
 import 'dart:io';
+import 'dart:typed_data';
 
 import 'package:flutter/services.dart';
 
@@ -45,6 +46,19 @@ class FolioFiles {
 
   static Future<String?> sharedText() =>
       _channel.invokeMethod<String>('getSharedText');
+
+  /// Pick an image from gallery/files via SAF. Same shape as pickFile.
+  static Future<Map<String, dynamic>?> pickImage() =>
+      _channel.invokeMapMethod<String, dynamic>('pickImage');
+
+  /// Print a PDF through Android PrintManager.
+  static Future<bool> printPdf(String name, Uint8List bytes) async {
+    final ok = await _channel.invokeMethod<bool>('printPdf', {
+      'name': name,
+      'bytes': bytes,
+    });
+    return ok ?? false;
+  }
 }
 
 /// App-private JSON storage: one file per document plus a meta file
@@ -117,5 +131,119 @@ class DocStore {
   Future<void> delete(FolioDoc doc) async {
     final file = File('${dir.path}/${doc.id}.json');
     if (await file.exists()) await file.delete();
+  }
+
+  // ---- Custom fonts -------------------------------------------------
+  Directory get _fontsDir => Directory('${dir.path}/fonts');
+
+  Future<List<Map<String, dynamic>>> customFonts() async {
+    final meta = await readMeta();
+    final list = meta['fonts'];
+    if (list is List) {
+      return [
+        for (final f in list)
+          if (f is Map) Map<String, dynamic>.from(f),
+      ];
+    }
+    return [];
+  }
+
+  /// Register every stored custom font with the engine (startup).
+  Future<void> loadCustomFonts() async {
+    for (final font in await customFonts()) {
+      final key = font['key'] as String?;
+      final file = font['file'] as String?;
+      if (key == null || file == null) continue;
+      try {
+        final bytes = await File('${_fontsDir.path}/$file').readAsBytes();
+        final loader = FontLoader(key)
+          ..addFont(Future.value(ByteData.view(bytes.buffer)));
+        await loader.load();
+      } catch (_) {
+        // A corrupt font file must not block startup.
+      }
+    }
+  }
+
+  /// Save + register a custom font. Returns its family key.
+  Future<String> addCustomFont(String name, Uint8List bytes) async {
+    if (!await _fontsDir.exists()) {
+      await _fontsDir.create(recursive: true);
+    }
+    final clean = name.replaceAll(RegExp(r'\.[^.]+$'), '').trim();
+    final key = 'FolioCustom-${clean.replaceAll(RegExp(r'[^A-Za-z0-9]+'), '-')}';
+    final fileName = '$key.font';
+    await File('${_fontsDir.path}/$fileName').writeAsBytes(bytes);
+    final loader = FontLoader(key)
+      ..addFont(Future.value(ByteData.view(bytes.buffer)));
+    await loader.load();
+    final meta = await readMeta();
+    final fonts = await customFonts()
+      ..removeWhere((f) => f['key'] == key)
+      ..add({'key': key, 'name': clean, 'file': fileName});
+    meta['fonts'] = fonts;
+    await writeMeta(meta);
+    return key;
+  }
+
+  Future<void> removeCustomFont(String key) async {
+    final meta = await readMeta();
+    final fonts = await customFonts();
+    for (final f in fonts.where((f) => f['key'] == key)) {
+      final file = File('${_fontsDir.path}/${f['file']}');
+      if (await file.exists()) await file.delete();
+    }
+    fonts.removeWhere((f) => f['key'] == key);
+    meta['fonts'] = fonts;
+    await writeMeta(meta);
+  }
+
+  /// Base64 payloads for backup export of the given font keys.
+  Future<List<Map<String, dynamic>>> fontBackupPayloads(
+      Iterable<String> keys) async {
+    final wanted = keys.toSet();
+    final out = <Map<String, dynamic>>[];
+    for (final f in await customFonts()) {
+      if (!wanted.contains(f['key'])) continue;
+      try {
+        final bytes =
+            await File('${_fontsDir.path}/${f['file']}').readAsBytes();
+        out.add({
+          'key': f['key'],
+          'name': f['name'],
+          'data': base64Encode(bytes),
+        });
+      } catch (_) {}
+    }
+    return out;
+  }
+
+  // ---- Templates ------------------------------------------------------
+  Future<List<Map<String, dynamic>>> templates() async {
+    final meta = await readMeta();
+    final list = meta['templates'];
+    if (list is List) {
+      return [
+        for (final t in list)
+          if (t is Map) Map<String, dynamic>.from(t),
+      ];
+    }
+    return [];
+  }
+
+  Future<void> saveTemplate(String name, FolioDoc doc) async {
+    final meta = await readMeta();
+    final list = await templates()
+      ..removeWhere((t) => t['name'] == name)
+      ..add({'name': name, 'doc': doc.toDocMap()});
+    meta['templates'] = list;
+    await writeMeta(meta);
+  }
+
+  Future<void> deleteTemplate(String name) async {
+    final meta = await readMeta();
+    final list = await templates()..removeWhere((t) => t['name'] == name);
+    meta['templates'] = list;
+    await writeMeta(meta);
   }
 }

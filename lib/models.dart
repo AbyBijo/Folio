@@ -78,8 +78,19 @@ class FolioDoc {
   String format;
   String orientation; // Portrait | Landscape
   bool cover;
-  String art; // Mountains | Plain | Photo (photo deferred, see parity)
-  String photo;
+  String art; // Mountains | Plain | PhotoFull | PhotoLower
+  String photo; // data URL (data:image/...;base64,...) or ''
+  double photoScale;
+  double photoX; // -1..1 focal offset
+  double photoY;
+  double photoCropL; // 0..0.45 fractions trimmed from each edge
+  double photoCropT;
+  double photoCropR;
+  double photoCropB;
+  double photoOverlay; // 0..0.8 darkness over photo for legibility
+  bool favourite;
+  String folder;
+  bool trashed;
   double titleSize;
   String position; // Left | Center | Right
   String header;
@@ -115,6 +126,17 @@ class FolioDoc {
     this.cover = true,
     this.art = 'Mountains',
     this.photo = '',
+    this.photoScale = 1,
+    this.photoX = 0,
+    this.photoY = 0,
+    this.photoCropL = 0,
+    this.photoCropT = 0,
+    this.photoCropR = 0,
+    this.photoCropB = 0,
+    this.photoOverlay = 0.25,
+    this.favourite = false,
+    this.folder = '',
+    this.trashed = false,
     this.titleSize = 72,
     this.position = 'Left',
     this.header = '{title}',
@@ -152,9 +174,15 @@ class FolioDoc {
     return orientation == 'Landscape' ? s[0] : s[1];
   }
 
-  String get bodyFontFamily => font == 'DM' ? 'DM' : 'Lora';
+  String get bodyFontFamily =>
+      font.startsWith('custom:') ? font.substring(7) : font;
+  bool get hasPhoto => photo.startsWith('data:image');
   String get headingFontFamily =>
-      heading == 'Match body' ? bodyFontFamily : heading;
+      heading == 'Match body'
+          ? bodyFontFamily
+          : heading.startsWith('custom:')
+              ? heading.substring(7)
+              : heading;
   String get malayalamFamily => ml == 'Sans' ? 'Mala' : 'Mali';
 
   void applyTheme(int index) {
@@ -190,6 +218,17 @@ class FolioDoc {
         'cover': cover,
         'art': art,
         'photo': photo,
+        'photoScale': photoScale,
+        'photoX': photoX,
+        'photoY': photoY,
+        'photoCropL': photoCropL,
+        'photoCropT': photoCropT,
+        'photoCropR': photoCropR,
+        'photoCropB': photoCropB,
+        'photoOverlay': photoOverlay,
+        'favourite': favourite,
+        'folder': folder,
+        'trashed': trashed,
         'titleSize': titleSize,
         'position': position,
         'header': header,
@@ -237,6 +276,17 @@ class FolioDoc {
       cover: b('cover', true),
       art: s('art', 'Mountains'),
       photo: s('photo', ''),
+      photoScale: n('photoScale', 1).clamp(0.5, 3),
+      photoX: n('photoX', 0).clamp(-1, 1),
+      photoY: n('photoY', 0).clamp(-1, 1),
+      photoCropL: n('photoCropL', 0).clamp(0, 0.45),
+      photoCropT: n('photoCropT', 0).clamp(0, 0.45),
+      photoCropR: n('photoCropR', 0).clamp(0, 0.45),
+      photoCropB: n('photoCropB', 0).clamp(0, 0.45),
+      photoOverlay: n('photoOverlay', 0.25).clamp(0, 0.8),
+      favourite: b('favourite', false),
+      folder: s('folder', ''),
+      trashed: b('trashed', false),
       titleSize: n('titleSize', 72).clamp(24, 110),
       position: s('position', 'Left'),
       header: s('header', '{title}'),
@@ -248,11 +298,22 @@ class FolioDoc {
       footSize: n('footSize', 9).clamp(7, 14),
     );
     if (doc.theme < 0 || doc.theme >= folioThemes.length) doc.theme = 0;
-    if (doc.font != 'Lora' && doc.font != 'DM') doc.font = 'Lora';
-    if (!['Match body', 'Lora', 'DM'].contains(doc.heading)) {
+    if (doc.font != 'Lora' &&
+        doc.font != 'DM' &&
+        !doc.font.startsWith('custom:')) {
+      doc.font = 'Lora';
+    }
+    if (!['Match body', 'Lora', 'DM'].contains(doc.heading) &&
+        !doc.heading.startsWith('custom:')) {
       doc.heading = 'Match body';
     }
-    if (doc.art == 'Photo') doc.art = 'Mountains';
+    if (doc.art == 'Photo') {
+      doc.art = doc.hasPhoto ? 'PhotoFull' : 'Mountains';
+    }
+    if (!['Mountains', 'Plain', 'PhotoFull', 'PhotoLower']
+        .contains(doc.art)) {
+      doc.art = 'Mountains';
+    }
     return doc;
   }
 
@@ -266,11 +327,26 @@ class FolioDoc {
     final copy = FolioDoc.fromDocMap(newId, toDocMap(),
         updatedAt: DateTime.now().millisecondsSinceEpoch);
     copy.title = '$title copy';
+    copy.trashed = false;
     return copy;
   }
 
-  String backupJson() =>
-      jsonEncode({'folio': 1, 'doc': toDocMap(), 'fonts': <dynamic>[]});
+  String backupJson({List<dynamic> fonts = const []}) =>
+      jsonEncode({'folio': 1, 'doc': toDocMap(), 'fonts': fonts});
+
+  /// Custom fonts embedded in a backup: [{key, name, data(base64)}].
+  static List<Map<String, dynamic>> backupFonts(String text) {
+    try {
+      final decoded = jsonDecode(text);
+      if (decoded is Map && decoded['fonts'] is List) {
+        return [
+          for (final f in decoded['fonts'] as List)
+            if (f is Map) Map<String, dynamic>.from(f),
+        ];
+      }
+    } catch (_) {}
+    return [];
+  }
 
   /// Parse a .folio.json backup. Throws FormatException if invalid.
   static FolioDoc fromBackup(String text, String newId) {

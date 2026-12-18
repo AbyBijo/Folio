@@ -125,7 +125,8 @@ double estimateBlockHeight(FolioDoc doc, Block block) {
   final textWidth = doc.pageWidth - doc.margin * 2;
   final fontSize = blockFontSize(doc, block);
   final charsPerLine = math.max(8, (textWidth / (fontSize * 0.52)).floor());
-  final lines = math.max(1, (block.text.length / charsPerLine).ceil());
+  final lines =
+      math.max(1, (plainInline(block.text, doc.syntax).length / charsPerLine).ceil());
   return lines * fontSize * doc.leading + doc.gap;
 }
 
@@ -163,3 +164,42 @@ String substituteTemplate(
       .replaceAll('{page}', '$page')
       .replaceAll('{pages}', '$pages');
 }
+
+class InlineSpan {
+  final String text;
+  final bool bold;
+  final bool italic;
+  final String? link;
+  const InlineSpan(this.text,
+      {this.bold = false, this.italic = false, this.link});
+}
+
+/// Parse **bold**, *italic* and [label](url) inline markup.
+/// Unmatched markers stay literal. When [syntax] is off, one plain span.
+List<InlineSpan> parseInline(String text, bool syntax) {
+  if (!syntax || text.isEmpty) return [InlineSpan(text)];
+  final spans = <InlineSpan>[];
+  final pattern = RegExp(
+      r'\*\*(.+?)\*\*|\*([^*]+?)\*|\[([^\]]+)\]\((https?://[^)\s]+)\)');
+  var index = 0;
+  for (final match in pattern.allMatches(text)) {
+    if (match.start > index) {
+      spans.add(InlineSpan(text.substring(index, match.start)));
+    }
+    if (match.group(1) != null) {
+      spans.add(InlineSpan(match.group(1)!, bold: true));
+    } else if (match.group(2) != null) {
+      spans.add(InlineSpan(match.group(2)!, italic: true));
+    } else {
+      spans.add(InlineSpan(match.group(3)!, link: match.group(4)));
+    }
+    index = match.end;
+  }
+  if (index < text.length) spans.add(InlineSpan(text.substring(index)));
+  if (spans.isEmpty) spans.add(InlineSpan(text));
+  return spans;
+}
+
+/// Plain text with inline markers removed (for estimates/search).
+String plainInline(String text, bool syntax) =>
+    parseInline(text, syntax).map((s) => s.text).join();
