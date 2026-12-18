@@ -60,3 +60,13 @@ Export/Print (1.2.0): progress dialog, exact-render fallback to
 searchable PDF with a user message, print result checked. Cover photo
 controls are disabled until Include cover is on; the photo is retained
 when toggling cover off/on.
+
+
+**1.3.0:** complete EN/ML UI strings with parity test; Text →
+Upload from file (text/Markdown/JSON, DOCX via manual ZIP parse,
+best-effort PDF Tj/TJ extraction with Edit-PDF fallback, `.doc`
+unsupported honestly); Empty trash; standardized export names;
+page-count export progress; SAF save MIME/extension + write-verify
+fix (`.bin`/partial-save bug); animated onboarding shown once +
+Settings replay; About Developer section. PDF loading/password
+behaviour unchanged from 1.2.0.
