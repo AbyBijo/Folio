@@ -6,6 +6,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:folio/main.dart';
 import 'package:folio/models.dart';
 import 'package:folio/page_render.dart';
+import 'package:folio/pdf_editor.dart';
 import 'package:folio/text_utils.dart';
 
 void main() {
@@ -186,6 +187,30 @@ void main() {
       final back = FolioDoc.fromJson(
           jsonDecode(jsonEncode(doc.toJson())) as Map<String, dynamic>);
       expect(back.font, 'custom:FolioCustom-X');
+    });
+  });
+
+  group('phase 3 pdf editor', () {
+    test('page move and rotate are pure and bounded', () {
+      final pages = [PdfPageRef(0), PdfPageRef(1), PdfPageRef(2)];
+      expect(PdfPageOps.move(pages, 0, 2).map((p) => p.source), [1, 2, 0]);
+      expect(PdfPageOps.move(pages, 9, 0).map((p) => p.source), [0, 1, 2]);
+      expect(PdfPageOps.rotate(270), 0);
+      expect(PdfPageOps.rotate(0), 90);
+    });
+
+    test('stroke JSON round-trip clamps coordinates', () {
+      final stroke = PdfStroke(
+          [const Offset(0.1, 0.2), const Offset(1.4, -0.2)],
+          0xFFED5325, 0.006, false);
+      final back = PdfStroke.fromJson(
+          jsonDecode(jsonEncode(stroke.toJson())))!;
+      expect(back.points.length, 2);
+      expect(back.points[1].dx, 1);
+      expect(back.points[1].dy, 0);
+      expect(back.highlight, isFalse);
+      expect(PdfStroke.fromJson({'p': []}), isNull);
+      expect(PdfStroke.fromJson('nope'), isNull);
     });
   });
 }
