@@ -38,6 +38,7 @@ class MainActivity : FlutterActivity() {
 
     private var pendingResult: MethodChannel.Result? = null
     private var pendingSaveBytes: ByteArray? = null
+    private var pendingSaveName: String? = null
     private var pendingSharedText: String? = null
     private var pdfRenderer: PdfRenderer? = null
     private var pdfFd: ParcelFileDescriptor? = null
@@ -211,31 +212,59 @@ class MainActivity : FlutterActivity() {
                             result.error("print_failed", e.message, null)
                         }
                     }
+                    "openUrl" -> {
+                        try {
+                            val url = call.argument<String>("url") ?: ""
+                            val uri = Uri.parse(url)
+                            if (uri.scheme != "https") {
+                                throw IllegalArgumentException("Only https links")
+                            }
+                            startActivity(Intent(Intent.ACTION_VIEW, uri))
+                            result.success(true)
+                        } catch (e: Exception) {
+                            result.error("open_url_failed", e.message, null)
+                        }
+                    }
                     "saveFile" -> {
                         if (pendingResult != null) {
                             result.error("busy", "A file operation is already open", null)
                         } else {
+                            // Exact MIME + matching extension in the title:
+                            // a wildcard type is what made providers create
+                            // ".bin" files. Never fall back to */*.
+                            val mime = call.argument<String>("mime")
+                                ?.takeIf { it.contains("/") && !it.contains("*") }
+                                ?: "application/octet-stream"
+                            val name = ensureExtension(
+                                call.argument<String>("name") ?: "folio-export",
+                                mime)
                             pendingResult = result
                             pendingSaveBytes = call.argument<ByteArray>("bytes")
+                            pendingSaveName = name
                             val intent = Intent(Intent.ACTION_CREATE_DOCUMENT).apply {
                                 addCategory(Intent.CATEGORY_OPENABLE)
-                                type = call.argument<String>("mime") ?: "*/*"
-                                putExtra(
-                                    Intent.EXTRA_TITLE,
-                                    call.argument<String>("name") ?: "folio-export"
-                                )
+                                type = mime
+                                putExtra(Intent.EXTRA_TITLE, name)
                             }
                             startActivityForResult(intent, REQ_SAVE)
                         }
                     }
                     "shareFile" -> {
                         try {
-                            val name = call.argument<String>("name") ?: "folio-export"
-                            val mime = call.argument<String>("mime") ?: "*/*"
+                            val mime = call.argument<String>("mime")
+                                ?.takeIf { it.contains("/") && !it.contains("*") }
+                                ?: "application/octet-stream"
+                            val name = ensureExtension(
+                                call.argument<String>("name") ?: "folio-export",
+                                mime)
                             val bytes = call.argument<ByteArray>("bytes") ?: ByteArray(0)
                             val dir = File(cacheDir, "shared").apply { mkdirs() }
                             val file = File(dir, name)
-                            file.writeBytes(bytes)
+                            file.outputStream().use { out ->
+                                out.write(bytes); out.flush()
+                            }
+                            if (file.length() != bytes.size.toLong())
+                                throw IllegalStateException("Share file incomplete")
                             val uri = FileProvider.getUriForFile(
                                 this, "$packageName.fileprovider", file
                             )
@@ -253,6 +282,22 @@ class MainActivity : FlutterActivity() {
                     else -> result.notImplemented()
                 }
             }
+    }
+
+    /** Guarantee the file name extension matches the MIME type, so
+     *  providers never invent a ".bin" name. */
+    private fun ensureExtension(name: String, mime: String): String {
+        val ext = when (mime) {
+            "application/pdf" -> "pdf"
+            "text/plain" -> "txt"
+            "application/json" -> "json"
+            else -> null
+        } ?: return name
+        val clean = name.substringBeforeLast('.', name)
+            .ifBlank { "folio-export" }
+        // Keep compound names like "Title.folio.json" intact.
+        return if (name.lowercase().endsWith(".$ext")) name
+               else "$clean.$ext"
     }
 
     private fun closePdfLocked() {
@@ -274,9 +319,11 @@ class MainActivity : FlutterActivity() {
         pendingResult = null
         val uri: Uri? = data?.data
         if (resultCode != Activity.RESULT_OK || uri == null) {
+            // User backed out of the picker: nothing was created or
+            // written by us, and Dart is told it was a cancellation.
             pendingSaveBytes = null
-            if (requestCode == REQ_PICK || requestCode == REQ_IMAGE || requestCode == REQ_PDF) result.success(null)
-            else result.success(false)
+            pendingSaveName = null
+            result.success(null)
             return
         }
         try {
@@ -310,11 +357,48 @@ class MainActivity : FlutterActivity() {
             } else {
                 val bytes = pendingSaveBytes ?: ByteArray(0)
                 pendingSaveBytes = null
-                contentResolver.openOutputStream(uri)?.use { it.write(bytes) }
-                result.success(true)
+                val fallbackName = pendingSaveName ?: "folio-export"
+                pendingSaveName = null
+                // Write every byte, flush and close BEFORE reporting
+                // success, then verify the provider stored them all.
+                // (Previously a null stream still reported success and
+                // partial files could be left behind.)
+                val stream = contentResolver.openOutputStream(uri, "wt")
+                    ?: throw IllegalStateException("Could not open the chosen file")
+                stream.use { out ->
+                    var offset = 0
+                    while (offset < bytes.size) {
+                        val chunk = minOf(64 * 1024, bytes.size - offset)
+                        out.write(bytes, offset, chunk)
+                        offset += chunk
+                    }
+                    out.flush()
+                }
+                val written = try {
+                    contentResolver.openFileDescriptor(uri, "r")?.use {
+                        it.statSize
+                    } ?: -1L
+                } catch (_: Exception) { -1L }
+                if (written >= 0 && written != bytes.size.toLong()) {
+                    try {
+                        android.provider.DocumentsContract
+                            .deleteDocument(contentResolver, uri)
+                    } catch (_: Exception) {}
+                    throw IllegalStateException(
+                        "Save incomplete ($written of ${bytes.size} bytes); please try again")
+                }
+                var displayName = fallbackName
+                contentResolver.query(uri, null, null, null, null)?.use { cursor ->
+                    val idx = cursor.getColumnIndex(OpenableColumns.DISPLAY_NAME)
+                    if (idx >= 0 && cursor.moveToFirst()) {
+                        displayName = cursor.getString(idx) ?: displayName
+                    }
+                }
+                result.success(displayName)
             }
         } catch (e: Exception) {
             pendingSaveBytes = null
+            pendingSaveName = null
             result.error("file_failed", e.message, null)
         }
     }
