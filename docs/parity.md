@@ -70,3 +70,13 @@ page-count export progress; SAF save MIME/extension + write-verify
 fix (`.bin`/partial-save bug); animated onboarding shown once +
 Settings replay; About Developer section. PDF loading/password
 behaviour unchanged from 1.2.0.
+
+**1.3.5:** measured TextPainter pagination with line-split
+continuations and reserved footer zone (preview/printable/searchable
+consistent, cached); Unicode-safe export filenames; real first-page
+library thumbnails; About Developer website abybijo.web.app + Buy Me
+a Coffee; blur language-change overlay (both languages, no glow);
+Cover sheet half-height snap over preview; Settings export quality
+150/200/300/400 DPI applied to printable PDF, print and Edit-PDF
+export, capped for phone memory.
+Micro-interactions + theme blur overlay added in 1.3.5 (press-scale, star pop, slide-out trash/restore, capsule selectors, slider feedback, success check, page-turn slide, thumbnail fade; reduced-motion aware). Release R8 minify + shrinkResources enabled; fonts ~0.8 MB total, reference HTML not bundled; universal-APK bulk is multi-ABI Flutter engine, addressed by CI split-per-ABI arm64 release build.
