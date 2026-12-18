@@ -59,3 +59,5 @@ back to debug signing.
 License to be decided by the owner - no LICENSE file yet, so default
 copyright applies despite this being a public repository. Bundled
 fonts are SIL Open Font License 1.1; see `assets/fonts/licenses/`.
+
+**v1.1.1 UI refinement:** clearer Liquid Glass (low blur, specular rim, no muddy grey), normalised sheet spacing (28 top radius, drag handle, heading inset 24 clear of the curve, 24 content padding), floating pill editor nav with animated selected capsule, soft Write/Preview capsule, squircle library cards and Settings sections. Exact-look PDF is the default export; searchable PDF remains a labelled option.
