@@ -57,3 +57,22 @@ jobs:
           path: Folio-dev.apk
           if-no-files-found: error
           retention-days: 3
+
+      # Release-mode test APK (debug-signed, NOT production): lets the
+      # owner test release performance/behaviour before signing setup.
+      # Production releases use release.yml + android-release secrets.
+      - name: Build release test APK
+        env:
+          FOLIO_TEST_RELEASE: "1"
+        run: flutter build apk --release
+
+      - name: Rename release test APK
+        run: cp build/app/outputs/flutter-apk/app-release.apk Folio-release-test.apk
+
+      - name: Upload Folio-release-test.apk
+        uses: actions/upload-artifact@v4
+        with:
+          name: Folio-release-test
+          path: Folio-release-test.apk
+          if-no-files-found: error
+          retention-days: 3
