@@ -47,3 +47,5 @@ Flutter 3.50.3 / Dart 3.14.3, JDK 17, AGP 9.3.1, Gradle 9.5.0,
 Kotlin 2.4.20, compileSdk/targetSdk 37, minSdk 24.
 Only dependency: `pdf 3.13.1` (pure Dart). File picking/saving/sharing
 are native SAF code, so no plugin AGP-compatibility risk.
+
+**v1.1.1 UI refinement:** clearer Liquid Glass (low blur, specular rim, no muddy grey), normalised sheet spacing (28 top radius, drag handle, heading inset 24 clear of the curve, 24 content padding), floating pill editor nav with animated selected capsule, soft Write/Preview capsule, squircle library cards and Settings sections. Exact-look PDF is the default export; searchable PDF remains a labelled option.
