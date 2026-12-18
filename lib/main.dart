@@ -1030,6 +1030,9 @@ class _EditorScreenState extends State<EditorScreen> {
       final action = await showModalBottomSheet<String>(
         context: context,
         backgroundColor: Colors.transparent,
+        barrierColor: Theme.of(context).brightness == Brightness.dark
+            ? Colors.black.withValues(alpha: 0.50)
+            : Colors.black.withValues(alpha: 0.16),
         sheetAnimationStyle: folioSheetAnimation,
         builder: (context) => GlassSheet(
           heading: name,
@@ -1375,6 +1378,9 @@ class _EditorScreenState extends State<EditorScreen> {
       context: context,
       isScrollControlled: true,
       backgroundColor: Colors.transparent,
+      barrierColor: Theme.of(context).brightness == Brightness.dark
+          ? Colors.black.withValues(alpha: 0.50)
+          : Colors.black.withValues(alpha: 0.16),
       sheetAnimationStyle: folioSheetAnimation,
       builder: (context) => StatefulBuilder(
         builder: (context, setSheet) {
