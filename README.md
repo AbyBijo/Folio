@@ -5,7 +5,7 @@ Malayalam, design with editorial themes, preview paginated pages with
 an illustrated cover, and export a searchable PDF with embedded fonts.
 
 - Application ID: `com.abybijo.folio` (debug: `com.abybijo.folio.dev`)
-- Version: 1.2.0
+- Version: 1.3.0
 - Reference interface: `reference/Folio.html`
 - Feature parity and honest gaps: `docs/parity.md`
 - Release signing: `docs/signing.md`
@@ -77,3 +77,32 @@ and Save/Share edited PDF. Edited exports are page images, labelled
 as such in the UI. Not included: text search/extraction, forms, OCR,
 redaction, true text replacement — PdfRenderer exposes no text and
 those need a full PDF engine; no fake controls are shown for them.
+
+
+## 1.3.0
+
+- Complete standard-Malayalam UI translation: every label, dialog,
+  menu and message is routed through `lib/ui_strings.dart`
+  (EN/ML key parity enforced by test). Document content is unchanged.
+- Text inspector → **Upload from file**: TXT/Markdown/JSON/CSV/logs/
+  code text, DOCX (manual ZIP + `word/document.xml`, no new
+  dependency) and best-effort PDF text extraction (Tj/TJ in
+  FlateDecode streams), with Append/Replace choice. Scanned or
+  encoded PDFs with no readable text offer Edit PDF instead; legacy
+  binary `.doc` is honestly unsupported with a clear message.
+- Trash → **Empty trash** with count + confirmation.
+- Standardized export menu: Export as printable PDF, Export as
+  searchable PDF, Print (phone print dialog), Export as template
+  (saves design in-app + `.folio.json` template file), Export TXT,
+  Back up project.
+- Export/print/Edit-PDF export show **Rendering page X of Y** with a
+  progress bar instead of a bare spinner.
+- Save fix: exact MIME + matching extension (no more `.bin`),
+  all bytes written/flushed/closed and verified against the
+  provider's stored size before success is reported; cancelling the
+  picker writes nothing and says so.
+- Animated 3-page first-run onboarding (shown once, replayable from
+  Settings, reduced-motion aware, transform/opacity only).
+- Settings → About Developer (Aby Bijo, abybijo.com,
+  github.com/AbyBijo) with tappable links via native intent and
+  long-press copy.
