@@ -4,6 +4,8 @@ import android.app.Activity
 import android.content.Intent
 import android.net.Uri
 import android.os.Bundle
+import android.os.Handler
+import android.os.Looper
 import android.os.CancellationSignal
 import android.os.ParcelFileDescriptor
 import android.print.PageRange
@@ -12,6 +14,10 @@ import android.print.PrintDocumentAdapter
 import android.print.PrintDocumentInfo
 import android.print.PrintManager
 import android.provider.OpenableColumns
+import android.graphics.Bitmap
+import android.graphics.Color
+import android.graphics.pdf.PdfRenderer
+import java.io.ByteArrayOutputStream
 import androidx.core.content.FileProvider
 import io.flutter.embedding.android.FlutterActivity
 import io.flutter.embedding.engine.FlutterEngine
@@ -33,11 +39,16 @@ class MainActivity : FlutterActivity() {
     private var pendingResult: MethodChannel.Result? = null
     private var pendingSaveBytes: ByteArray? = null
     private var pendingSharedText: String? = null
+    private var pdfRenderer: PdfRenderer? = null
+    private var pdfFd: ParcelFileDescriptor? = null
+    private val pdfLock = Any()
+    private val mainHandler = Handler(Looper.getMainLooper())
 
     companion object {
         private const val REQ_PICK = 4101
         private const val REQ_SAVE = 4102
         private const val REQ_IMAGE = 4103
+        private const val REQ_PDF = 4104
     }
 
     override fun onCreate(savedInstanceState: Bundle?) {
@@ -93,10 +104,99 @@ class MainActivity : FlutterActivity() {
                             startActivityForResult(intent, REQ_IMAGE)
                         }
                     }
+                    "pickPdf" -> {
+                        if (pendingResult != null) {
+                            result.error("busy", "A file operation is already open", null)
+                        } else {
+                            pendingResult = result
+                            val intent = Intent(Intent.ACTION_OPEN_DOCUMENT).apply {
+                                addCategory(Intent.CATEGORY_OPENABLE)
+                                type = "application/pdf"
+                            }
+                            startActivityForResult(intent, REQ_PDF)
+                        }
+                    }
+                    "pdfOpen" -> {
+                        // Rendering/opening off the main thread; results
+                        // are posted back (MethodChannel requires it).
+                        val pathArg = call.argument<String>("path")
+                        Thread {
+                        try {
+                            val path = pathArg
+                                ?: throw IllegalArgumentException("Missing path")
+                            synchronized(pdfLock) {
+                                closePdfLocked()
+                                val fd = ParcelFileDescriptor.open(
+                                    File(path), ParcelFileDescriptor.MODE_READ_ONLY)
+                                val renderer = PdfRenderer(fd)
+                                pdfFd = fd; pdfRenderer = renderer
+                                val sizes = mutableListOf<List<Int>>()
+                                for (i in 0 until renderer.pageCount) {
+                                    val page = renderer.openPage(i)
+                                    sizes.add(listOf(page.width, page.height))
+                                    page.close()
+                                }
+                                val payload = mapOf(
+                                    "pageCount" to renderer.pageCount,
+                                    "sizes" to sizes)
+                                mainHandler.post { result.success(payload) }
+                            }
+                        } catch (e: Exception) {
+                            synchronized(pdfLock) { closePdfLocked() }
+                            val msg = e.message ?: "Could not open this PDF"
+                            mainHandler.post {
+                                result.error("pdf_open_failed", msg, null)
+                            }
+                        }
+                        }.start()
+                    }
+                    "pdfRender" -> {
+                        val pageArg = call.argument<Int>("page") ?: 0
+                        val widthArg = call.argument<Int>("width") ?: 900
+                        Thread {
+                        try {
+                            val index = pageArg
+                            val targetWidth = widthArg
+                                .coerceIn(120, 2400)
+                            synchronized(pdfLock) {
+                                val renderer = pdfRenderer
+                                    ?: throw IllegalStateException("No PDF is open")
+                                if (index < 0 || index >= renderer.pageCount)
+                                    throw IllegalArgumentException("Page out of range")
+                                val page = renderer.openPage(index)
+                                try {
+                                    val scale = targetWidth.toFloat() / page.width
+                                    val height = maxOf(1, (page.height * scale).toInt())
+                                    val bitmap = Bitmap.createBitmap(
+                                        targetWidth, height, Bitmap.Config.ARGB_8888)
+                                    bitmap.eraseColor(Color.WHITE)
+                                    page.render(bitmap, null, null,
+                                        PdfRenderer.Page.RENDER_MODE_FOR_DISPLAY)
+                                    val out = ByteArrayOutputStream()
+                                    bitmap.compress(Bitmap.CompressFormat.PNG, 100, out)
+                                    bitmap.recycle()
+                                    val png = out.toByteArray()
+                                    mainHandler.post { result.success(png) }
+                                } finally { page.close() }
+                            }
+                        } catch (e: Exception) {
+                            val msg = e.message
+                            mainHandler.post {
+                                result.error("pdf_render_failed", msg, null)
+                            }
+                        }
+                        }.start()
+                    }
+                    "pdfClose" -> {
+                        synchronized(pdfLock) { closePdfLocked() }
+                        result.success(true)
+                    }
                     "printPdf" -> {
                         try {
                             val name = call.argument<String>("name") ?: "Folio"
                             val bytes = call.argument<ByteArray>("bytes") ?: ByteArray(0)
+                            if (bytes.isEmpty())
+                                throw IllegalArgumentException("Nothing to print")
                             val dir = File(cacheDir, "print").apply { mkdirs() }
                             val file = File(dir, "folio-print.pdf")
                             file.writeBytes(bytes)
@@ -155,23 +255,32 @@ class MainActivity : FlutterActivity() {
             }
     }
 
+    private fun closePdfLocked() {
+        try { pdfRenderer?.close() } catch (_: Exception) {}
+        try { pdfFd?.close() } catch (_: Exception) {}
+        pdfRenderer = null; pdfFd = null
+    }
+
+    override fun onDestroy() {
+        synchronized(pdfLock) { closePdfLocked() }
+        super.onDestroy()
+    }
+
     @Deprecated("Deprecated in Java")
     override fun onActivityResult(requestCode: Int, resultCode: Int, data: Intent?) {
         super.onActivityResult(requestCode, resultCode, data)
         val result = pendingResult ?: return
-        if (requestCode != REQ_PICK && requestCode != REQ_SAVE && requestCode != REQ_IMAGE) return
+        if (requestCode != REQ_PICK && requestCode != REQ_SAVE && requestCode != REQ_IMAGE && requestCode != REQ_PDF) return
         pendingResult = null
         val uri: Uri? = data?.data
         if (resultCode != Activity.RESULT_OK || uri == null) {
             pendingSaveBytes = null
-            if (requestCode == REQ_PICK || requestCode == REQ_IMAGE) result.success(null)
+            if (requestCode == REQ_PICK || requestCode == REQ_IMAGE || requestCode == REQ_PDF) result.success(null)
             else result.success(false)
             return
         }
         try {
-            if (requestCode == REQ_PICK || requestCode == REQ_IMAGE) {
-                val bytes = contentResolver.openInputStream(uri)?.use { it.readBytes() }
-                    ?: ByteArray(0)
+            if (requestCode == REQ_PICK || requestCode == REQ_IMAGE || requestCode == REQ_PDF) {
                 var name = "Imported"
                 contentResolver.query(uri, null, null, null, null)?.use { cursor ->
                     val idx = cursor.getColumnIndex(OpenableColumns.DISPLAY_NAME)
@@ -179,7 +288,25 @@ class MainActivity : FlutterActivity() {
                         name = cursor.getString(idx) ?: name
                     }
                 }
-                result.success(mapOf("name" to name, "bytes" to bytes))
+                if (requestCode == REQ_PDF) {
+                    // Copy into cache so PdfRenderer can open a real file;
+                    // large PDFs never cross the channel as bytes.
+                    val dir = File(cacheDir, "edit").apply { mkdirs() }
+                    val file = File(dir, "current.pdf")
+                    val input = contentResolver.openInputStream(uri)
+                        ?: throw IllegalStateException("Could not read this PDF")
+                    input.use { stream ->
+                        file.outputStream().use { stream.copyTo(it) }
+                    }
+                    result.success(mapOf(
+                        "name" to name,
+                        "path" to file.absolutePath,
+                        "size" to file.length()))
+                } else {
+                    val bytes = contentResolver.openInputStream(uri)?.use { it.readBytes() }
+                        ?: ByteArray(0)
+                    result.success(mapOf("name" to name, "bytes" to bytes))
+                }
             } else {
                 val bytes = pendingSaveBytes ?: ByteArray(0)
                 pendingSaveBytes = null
@@ -211,7 +338,11 @@ private class FolioPrintAdapter(
         }
         val info = PrintDocumentInfo.Builder(jobName)
             .setContentType(PrintDocumentInfo.CONTENT_TYPE_DOCUMENT)
-            .setPageCount(PrintDocumentInfo.PAGE_COUNT_UNKNOWN)
+            .setPageCount(try {
+                    ParcelFileDescriptor.open(file, ParcelFileDescriptor.MODE_READ_ONLY).use { fd ->
+                        PdfRenderer(fd).use { it.pageCount }
+                    }
+                } catch (_: Exception) { PrintDocumentInfo.PAGE_COUNT_UNKNOWN })
             .build()
         callback?.onLayoutFinished(info, true)
     }
@@ -222,6 +353,10 @@ private class FolioPrintAdapter(
         cancellationSignal: CancellationSignal?,
         callback: WriteResultCallback?
     ) {
+        if (cancellationSignal?.isCanceled == true) {
+            callback?.onWriteCancelled()
+            return
+        }
         try {
             file.inputStream().use { input ->
                 ParcelFileDescriptor.AutoCloseOutputStream(destination).use { output ->
