@@ -27,7 +27,7 @@ Later phases are listed honestly as gaps, not faked.
 | Export PDF | **Phase 2 default**: exact-look page-render PDF (Malayalam-safe) + labelled searchable-text option | Manual: Malayalam visual + copy in searchable mode |
 | Malayalam in PDF | Default export shapes via Flutter engine (matches Preview); searchable mode may not shape, labelled in UI | Manual on device |
 | Print | **Phase 2**: Android PrintManager via native channel | Manual on device |
-| Edit existing PDF, annotations, forms, OCR, redaction, encryption | **Phase 3** - not present, no fake controls | Gap, documented |
+| Edit existing PDF | **Phase 3 (1.2.0)**: Open PDF via Android PdfRenderer, zoom/pan, thumbnails, reorder/rotate/delete working copy, draw/highlight annotations persisted locally, Save/Share edited PDF as labelled page images | Unit: page ops + stroke JSON; manual device |
 | Rich text/templates/library/i18n | **Phase 2**: **bold**/*italic*/links, presets + saved templates, favourites/folders/trash, EN/ML UI toggle. Tables/inline images/ARB: still gap | Unit: inline parsing |
 
 ## Malayalam shaping note
@@ -49,3 +49,14 @@ Only dependency: `pdf 3.13.1` (pure Dart). File picking/saving/sharing
 are native SAF code, so no plugin AGP-compatibility risk.
 
 **v1.1.1 UI refinement:** clearer Liquid Glass (low blur, specular rim, no muddy grey), normalised sheet spacing (28 top radius, drag handle, heading inset 24 clear of the curve, 24 content padding), floating pill editor nav with animated selected capsule, soft Write/Preview capsule, squircle library cards and Settings sections. Exact-look PDF is the default export; searchable PDF remains a labelled option.
+
+
+**Phase 3 gaps (honest):** text search/extraction, form filling, OCR,
+redaction, encryption and true text replacement are NOT included.
+Android PdfRenderer renders pages but exposes no text layer; faking
+search or redaction would be unsafe. Edited-PDF export flattens pages
+to images, so text in the edited copy is not selectable.
+Export/Print (1.2.0): progress dialog, exact-render fallback to
+searchable PDF with a user message, print result checked. Cover photo
+controls are disabled until Include cover is on; the photo is retained
+when toggling cover off/on.
