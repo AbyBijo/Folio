@@ -76,3 +76,21 @@ jobs:
           path: Folio-release-test.apk
           if-no-files-found: error
           retention-days: 3
+
+      # Phone release build: arm64-only, release mode, R8 minified —
+      # built the way a real release for the owner's phone is built.
+      - name: Build phone release APK (arm64)
+        env:
+          FOLIO_TEST_RELEASE: "1"
+        run: flutter build apk --release --split-per-abi --target-platform android-arm64
+
+      - name: Rename phone release APK
+        run: cp build/app/outputs/flutter-apk/app-arm64-v8a-release.apk Folio-phone-arm64.apk
+
+      - name: Upload Folio-phone-arm64.apk
+        uses: actions/upload-artifact@v4
+        with:
+          name: Folio-phone-arm64
+          path: Folio-phone-arm64.apk
+          if-no-files-found: error
+          retention-days: 3
