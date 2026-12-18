@@ -54,8 +54,15 @@ configure<ApplicationExtension> {
             versionNameSuffix = "-dev"
         }
         release {
-            isMinifyEnabled = false
-            isShrinkResources = false
+            // R8 + resource shrinking (1.3.5 size pass). Flutter's
+            // embedding ships consumer rules; proguard-rules.pro adds
+            // only conservative keeps. Debug builds stay unminified.
+            isMinifyEnabled = true
+            isShrinkResources = true
+            proguardFiles(
+                getDefaultProguardFile("proguard-android-optimize.txt"),
+                "proguard-rules.pro"
+            )
             if (keystorePropertiesFile.exists()) {
                 signingConfig = signingConfigs.getByName("release")
             } else if (System.getenv("FOLIO_TEST_RELEASE") == "1") {
