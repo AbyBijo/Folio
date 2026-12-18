@@ -24,14 +24,28 @@ class FolioFiles {
     return result;
   }
 
-  static Future<bool> saveFile(
+  /// SAF create-document save. Returns the saved display name after
+  /// the native side has written AND verified every byte, or null if
+  /// the user cancelled the picker (nothing is written then).
+  static Future<String?> saveFile(
       String name, String mime, Uint8List bytes) async {
-    final ok = await _channel.invokeMethod<bool>('saveFile', {
+    return _channel.invokeMethod<String>('saveFile', {
       'name': name,
       'mime': mime,
       'bytes': bytes,
     });
-    return ok ?? false;
+  }
+
+  /// Open an https link in the browser (About Developer). Native
+  /// ACTION_VIEW intent; no new dependency.
+  static Future<bool> openUrl(String url) async {
+    try {
+      final ok =
+          await _channel.invokeMethod<bool>('openUrl', {'url': url});
+      return ok ?? false;
+    } catch (_) {
+      return false;
+    }
   }
 
   static Future<bool> shareFile(

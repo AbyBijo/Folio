@@ -322,7 +322,9 @@ pw.Widget _coverPage(FolioDoc doc, _Fonts fonts) {
 /// Build a searchable PDF with embedded fonts. Malayalam runs use the
 /// bundled Noto Malayalam fonts; see docs/parity.md for shaping limits
 /// of the pdf package (no complex-script shaping engine).
-Future<Uint8List> buildPdf(FolioDoc doc) async {
+/// [onProgress] reports (pagesDone, totalPages) as pages are added.
+Future<Uint8List> buildPdf(FolioDoc doc,
+    {void Function(int done, int total)? onProgress}) async {
   final fonts = await _loadFonts(doc);
   final pdf = pw.Document(
     title: doc.title,
@@ -333,12 +335,16 @@ Future<Uint8List> buildPdf(FolioDoc doc) async {
   final pages = paginate(doc);
   final totalPages = pages.length + (doc.cover ? 1 : 0);
 
+  var done = 0;
+  onProgress?.call(0, totalPages);
   if (doc.cover) {
     pdf.addPage(pw.Page(
       pageFormat: format,
       margin: pw.EdgeInsets.zero,
       build: (context) => _coverPage(doc, fonts),
     ));
+    onProgress?.call(++done, totalPages);
+    await Future<void>.delayed(Duration.zero);
   }
 
   for (var i = 0; i < pages.length; i++) {
@@ -401,6 +407,8 @@ Future<Uint8List> buildPdf(FolioDoc doc) async {
         );
       },
     ));
+    onProgress?.call(++done, totalPages);
+    await Future<void>.delayed(Duration.zero);
   }
   return pdf.save();
 }
@@ -408,7 +416,10 @@ Future<Uint8List> buildPdf(FolioDoc doc) async {
 /// Default export: each page rendered by Flutter's text engine, so
 /// Malayalam shaping matches the preview exactly (fixes crossed boxes).
 /// Pages are images inside the PDF; use [buildPdf] for searchable text.
-Future<Uint8List> buildExactPdf(FolioDoc doc) async {
+/// [onProgress] reports (pagesRendered, totalPages) after each page,
+/// so the UI can show "Rendering page X of Y" for large documents.
+Future<Uint8List> buildExactPdf(FolioDoc doc,
+    {void Function(int done, int total)? onProgress}) async {
   final photo = await decodePhoto(doc);
   final pages = paginate(doc);
   final totalPages = pages.length + (doc.cover ? 1 : 0);
@@ -419,6 +430,7 @@ Future<Uint8List> buildExactPdf(FolioDoc doc) async {
   );
   final format = PdfPageFormat(doc.pageWidth, doc.pageHeight);
   try {
+    onProgress?.call(0, totalPages);
     for (var page = 0; page < totalPages; page++) {
       final png = await renderPagePng(doc, page, totalPages, photo);
       final image = pw.MemoryImage(png);
@@ -428,6 +440,7 @@ Future<Uint8List> buildExactPdf(FolioDoc doc) async {
         build: (context) => pw.Image(image,
             width: doc.pageWidth, height: doc.pageHeight, fit: pw.BoxFit.fill),
       ));
+      onProgress?.call(page + 1, totalPages);
       // Yield so the progress dialog keeps animating between pages.
       await Future<void>.delayed(Duration.zero);
     }

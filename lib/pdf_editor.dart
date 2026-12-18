@@ -8,6 +8,7 @@ import 'package:pdf/pdf.dart';
 import 'package:pdf/widgets.dart' as pw;
 
 import 'glass.dart';
+import 'ui_strings.dart';
 import 'store.dart';
 
 /// Phase 3 — Edit PDF (honest slice).
@@ -87,12 +88,14 @@ class PdfEditorScreen extends StatefulWidget {
   final String name;
   final String path;
   final int size;
+  final String lang;
   const PdfEditorScreen({
     super.key,
     required this.store,
     required this.name,
     required this.path,
     required this.size,
+    this.lang = 'en',
   });
   @override
   State<PdfEditorScreen> createState() => _PdfEditorScreenState();
@@ -114,6 +117,7 @@ class _PdfEditorScreenState extends State<PdfEditorScreen> {
   final Map<int, List<PdfStroke>> _annotations = {};
   List<Offset> _liveStroke = [];
 
+  FolioStrings get strings => FolioStrings(widget.lang);
   String get _annotationKey =>
       widget.store.annotationKey(widget.name, widget.size);
   PdfPageRef? get _ref =>
@@ -135,7 +139,7 @@ class _PdfEditorScreenState extends State<PdfEditorScreen> {
     try {
       final info = await FolioFiles.pdfOpen(widget.path);
       final count = (info['pageCount'] as num?)?.toInt() ?? 0;
-      if (count <= 0) throw StateError('This PDF has no pages');
+      if (count <= 0) throw StateError(strings.pdfNoPages);
       final rawSizes = info['sizes'];
       _sizes = [
         if (rawSizes is List)
@@ -236,22 +240,21 @@ class _PdfEditorScreenState extends State<PdfEditorScreen> {
 
   Future<void> _deletePage() async {
     if (_pages.length <= 1) {
-      _snack('A PDF needs at least one page');
+      _snack(strings.pdfAtLeastOnePage);
       return;
     }
     final ok = await showDialog<bool>(
       context: context,
       builder: (context) => AlertDialog(
-        title: Text('Delete page ${_current + 1}?'),
-        content: const Text(
-            'Only this working copy changes. Your original file is untouched.'),
+        title: Text(strings.deletePageTitle(_current + 1)),
+        content: Text(strings.deletePageBody),
         actions: [
           TextButton(
               onPressed: () => Navigator.pop(context, false),
-              child: const Text('Cancel')),
+              child: Text(strings.cancel)),
           FilledButton(
               onPressed: () => Navigator.pop(context, true),
-              child: const Text('Delete')),
+              child: Text(strings.delete)),
         ],
       ),
     );
@@ -359,7 +362,7 @@ class _PdfEditorScreenState extends State<PdfEditorScreen> {
     final out = await picture.toImage(outW, outH);
     try {
       final data = await out.toByteData(format: ui.ImageByteFormat.png);
-      if (data == null) throw StateError('Page could not be composed');
+      if (data == null) throw StateError(strings.pageComposeFailed);
       return data.buffer.asUint8List();
     } finally {
       out.dispose();
@@ -371,8 +374,50 @@ class _PdfEditorScreenState extends State<PdfEditorScreen> {
   Future<void> _exportEdited({required bool share}) async {
     if (_busy || _pages.isEmpty) return;
     setState(() => _busy = true);
+    final progress = ValueNotifier<(int, int)>((0, _pages.length));
+    var progressOpen = false;
+    void closeProgress() {
+      if (progressOpen && mounted) {
+        Navigator.of(context, rootNavigator: true).pop();
+      }
+      progressOpen = false;
+    }
+
     try {
+      progressOpen = true;
+      showDialog<void>(
+        context: context,
+        barrierDismissible: false,
+        builder: (context) => AlertDialog(
+          content: ValueListenableBuilder<(int, int)>(
+            valueListenable: progress,
+            builder: (context, value, _) {
+              final (done, total) = value;
+              return Column(
+                mainAxisSize: MainAxisSize.min,
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(strings.preparingPdf,
+                      style: const TextStyle(
+                          fontSize: 16, fontWeight: FontWeight.w700)),
+                  const SizedBox(height: 16),
+                  LinearProgressIndicator(
+                    value: total <= 0 ? null : done / total,
+                    color: const Color(0xFFED5325),
+                    minHeight: 6,
+                    borderRadius: BorderRadius.circular(99),
+                  ),
+                  const SizedBox(height: 12),
+                  Text(strings.renderingPage(done.clamp(0, total), total)),
+                ],
+              );
+            },
+          ),
+        ),
+      );
+      await Future<void>.delayed(const Duration(milliseconds: 60));
       final pdf = pw.Document(title: widget.name, creator: 'Folio PDF Studio');
+      var done = 0;
       for (final ref in _pages) {
         final png = await _composePage(ref);
         final size = _sizes[ref.source];
@@ -385,20 +430,30 @@ class _PdfEditorScreenState extends State<PdfEditorScreen> {
           build: (context) => pw.Image(pw.MemoryImage(png),
               width: w, height: h, fit: pw.BoxFit.fill),
         ));
+        progress.value = (++done, _pages.length);
         await Future<void>.delayed(Duration.zero);
       }
       final bytes = await pdf.save();
+      closeProgress();
       final base = widget.name.replaceAll(RegExp(r'\.pdf$', caseSensitive: false), '');
       final name = '$base-edited.pdf';
       if (share) {
-        await FolioFiles.shareFile(name, 'application/pdf', bytes);
+        final ok = await FolioFiles.shareFile(name, 'application/pdf', bytes);
+        if (!ok) _snack(strings.shareFailed);
       } else {
-        final ok = await FolioFiles.saveFile(name, 'application/pdf', bytes);
-        if (ok) _snack('Saved $name');
+        final savedName =
+            await FolioFiles.saveFile(name, 'application/pdf', bytes);
+        _snack(savedName == null
+            ? strings.saveCancelled
+            : strings.savedFileNamed(savedName));
       }
     } catch (e) {
-      _snack('Export failed: $e');
+      closeProgress();
+      _snack(strings.exportFailed(e));
     } finally {
+      // Dispose after the dialog exit animation finishes.
+      Future<void>.delayed(
+          const Duration(milliseconds: 450), progress.dispose);
       if (mounted) setState(() => _busy = false);
     }
   }
@@ -424,15 +479,13 @@ class _PdfEditorScreenState extends State<PdfEditorScreen> {
             )
           else
             PopupMenuButton<String>(
-              tooltip: 'Export edited copy',
+              tooltip: strings.exportEditedCopy,
               onSelected: (v) => _exportEdited(share: v == 'share'),
-              itemBuilder: (_) => const [
+              itemBuilder: (_) => [
                 PopupMenuItem(
-                    value: 'save',
-                    child: Text('Save edited PDF (page images)')),
+                    value: 'save', child: Text(strings.saveEditedPdf)),
                 PopupMenuItem(
-                    value: 'share',
-                    child: Text('Share edited PDF (page images)')),
+                    value: 'share', child: Text(strings.shareEditedPdf)),
               ],
               icon: const Icon(Icons.ios_share),
             ),
@@ -444,7 +497,7 @@ class _PdfEditorScreenState extends State<PdfEditorScreen> {
               ? Center(
                   child: Padding(
                     padding: const EdgeInsets.all(24),
-                    child: Text('Could not open this PDF.\n$_error',
+                    child: Text(strings.couldNotOpenPdfBody(_error ?? ''),
                         textAlign: TextAlign.center),
                   ),
                 )
@@ -671,25 +724,25 @@ class _PdfEditorScreenState extends State<PdfEditorScreen> {
           children: [
             Row(
               children: [
-                action(Icons.chevron_left, 'Previous page',
+                action(Icons.chevron_left, strings.previousPage,
                     _current > 0 ? () => _go(_current - 1) : null),
                 Text('${_current + 1} / ${_pages.length}',
                     style: const TextStyle(fontWeight: FontWeight.w700)),
                 action(
                     Icons.chevron_right,
-                    'Next page',
+                    strings.nextPage,
                     _current < _pages.length - 1
                         ? () => _go(_current + 1)
                         : null),
                 const Spacer(),
-                action(Icons.rotate_right, 'Rotate page', _rotate),
-                action(Icons.arrow_back, 'Move page earlier',
+                action(Icons.rotate_right, strings.rotatePage, _rotate),
+                action(Icons.arrow_back, strings.movePageEarlier,
                     _current > 0 ? () => _move(-1) : null),
                 action(
                     Icons.arrow_forward,
-                    'Move page later',
+                    strings.movePageLater,
                     _current < _pages.length - 1 ? () => _move(1) : null),
-                action(Icons.delete_outline, 'Delete page', _deletePage),
+                action(Icons.delete_outline, strings.deletePage, _deletePage),
               ],
             ),
             const SizedBox(height: 6),
@@ -698,10 +751,10 @@ class _PdfEditorScreenState extends State<PdfEditorScreen> {
               padding: const EdgeInsets.all(5),
               child: Row(
                 children: [
-                  toolButton(_Tool.view, Icons.pan_tool_outlined, 'View'),
-                  toolButton(_Tool.draw, Icons.draw_outlined, 'Draw'),
+                  toolButton(_Tool.view, Icons.pan_tool_outlined, strings.view),
+                  toolButton(_Tool.draw, Icons.draw_outlined, strings.draw),
                   toolButton(
-                      _Tool.highlight, Icons.highlight_outlined, 'Highlight'),
+                      _Tool.highlight, Icons.highlight_outlined, strings.highlight),
                 ],
               ),
             ),
@@ -740,10 +793,10 @@ class _PdfEditorScreenState extends State<PdfEditorScreen> {
                     TextButton.icon(
                       onPressed: _undoStroke,
                       icon: const Icon(Icons.undo, size: 18),
-                      label: const Text('Undo'),
+                      label: Text(strings.undo),
                     ),
                     TextButton(
-                        onPressed: _clearStrokes, child: const Text('Clear')),
+                        onPressed: _clearStrokes, child: Text(strings.clear)),
                   ],
                 ),
               ),
@@ -819,7 +872,8 @@ class _StrokePainter extends CustomPainter {
 }
 
 /// Helper for the Library entry point.
-Future<void> openPdfEditor(BuildContext context, DocStore store) async {
+Future<void> openPdfEditor(BuildContext context, DocStore store,
+    {String lang = 'en'}) async {
   final picked = await FolioFiles.pickPdf();
   if (picked == null || !context.mounted) return;
   final name = picked['name'] as String? ?? 'Document.pdf';
@@ -831,6 +885,7 @@ Future<void> openPdfEditor(BuildContext context, DocStore store) async {
     name: name,
     path: path,
     size: size,
+    lang: lang,
   )));
 }
 
