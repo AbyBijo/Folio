@@ -4,6 +4,13 @@ import android.app.Activity
 import android.content.Intent
 import android.net.Uri
 import android.os.Bundle
+import android.os.CancellationSignal
+import android.os.ParcelFileDescriptor
+import android.print.PageRange
+import android.print.PrintAttributes
+import android.print.PrintDocumentAdapter
+import android.print.PrintDocumentInfo
+import android.print.PrintManager
 import android.provider.OpenableColumns
 import androidx.core.content.FileProvider
 import io.flutter.embedding.android.FlutterActivity
@@ -30,6 +37,7 @@ class MainActivity : FlutterActivity() {
     companion object {
         private const val REQ_PICK = 4101
         private const val REQ_SAVE = 4102
+        private const val REQ_IMAGE = 4103
     }
 
     override fun onCreate(savedInstanceState: Bundle?) {
@@ -71,6 +79,36 @@ class MainActivity : FlutterActivity() {
                                 type = "*/*"
                             }
                             startActivityForResult(intent, REQ_PICK)
+                        }
+                    }
+                    "pickImage" -> {
+                        if (pendingResult != null) {
+                            result.error("busy", "A file operation is already open", null)
+                        } else {
+                            pendingResult = result
+                            val intent = Intent(Intent.ACTION_OPEN_DOCUMENT).apply {
+                                addCategory(Intent.CATEGORY_OPENABLE)
+                                type = "image/*"
+                            }
+                            startActivityForResult(intent, REQ_IMAGE)
+                        }
+                    }
+                    "printPdf" -> {
+                        try {
+                            val name = call.argument<String>("name") ?: "Folio"
+                            val bytes = call.argument<ByteArray>("bytes") ?: ByteArray(0)
+                            val dir = File(cacheDir, "print").apply { mkdirs() }
+                            val file = File(dir, "folio-print.pdf")
+                            file.writeBytes(bytes)
+                            val printManager =
+                                getSystemService(PRINT_SERVICE) as PrintManager
+                            printManager.print(
+                                name, FolioPrintAdapter(file, name),
+                                PrintAttributes.Builder().build()
+                            )
+                            result.success(true)
+                        } catch (e: Exception) {
+                            result.error("print_failed", e.message, null)
                         }
                     }
                     "saveFile" -> {
@@ -121,17 +159,17 @@ class MainActivity : FlutterActivity() {
     override fun onActivityResult(requestCode: Int, resultCode: Int, data: Intent?) {
         super.onActivityResult(requestCode, resultCode, data)
         val result = pendingResult ?: return
-        if (requestCode != REQ_PICK && requestCode != REQ_SAVE) return
+        if (requestCode != REQ_PICK && requestCode != REQ_SAVE && requestCode != REQ_IMAGE) return
         pendingResult = null
         val uri: Uri? = data?.data
         if (resultCode != Activity.RESULT_OK || uri == null) {
             pendingSaveBytes = null
-            if (requestCode == REQ_PICK) result.success(null)
+            if (requestCode == REQ_PICK || requestCode == REQ_IMAGE) result.success(null)
             else result.success(false)
             return
         }
         try {
-            if (requestCode == REQ_PICK) {
+            if (requestCode == REQ_PICK || requestCode == REQ_IMAGE) {
                 val bytes = contentResolver.openInputStream(uri)?.use { it.readBytes() }
                     ?: ByteArray(0)
                 var name = "Imported"
@@ -151,6 +189,48 @@ class MainActivity : FlutterActivity() {
         } catch (e: Exception) {
             pendingSaveBytes = null
             result.error("file_failed", e.message, null)
+        }
+    }
+}
+
+/** Prints a generated PDF file through Android PrintManager. */
+private class FolioPrintAdapter(
+    private val file: File,
+    private val jobName: String
+) : PrintDocumentAdapter() {
+    override fun onLayout(
+        oldAttributes: PrintAttributes?,
+        newAttributes: PrintAttributes?,
+        cancellationSignal: CancellationSignal?,
+        callback: LayoutResultCallback?,
+        extras: Bundle?
+    ) {
+        if (cancellationSignal?.isCanceled == true) {
+            callback?.onLayoutCancelled()
+            return
+        }
+        val info = PrintDocumentInfo.Builder(jobName)
+            .setContentType(PrintDocumentInfo.CONTENT_TYPE_DOCUMENT)
+            .setPageCount(PrintDocumentInfo.PAGE_COUNT_UNKNOWN)
+            .build()
+        callback?.onLayoutFinished(info, true)
+    }
+
+    override fun onWrite(
+        pages: Array<out PageRange>?,
+        destination: ParcelFileDescriptor?,
+        cancellationSignal: CancellationSignal?,
+        callback: WriteResultCallback?
+    ) {
+        try {
+            file.inputStream().use { input ->
+                ParcelFileDescriptor.AutoCloseOutputStream(destination).use { output ->
+                    input.copyTo(output)
+                }
+            }
+            callback?.onWriteFinished(arrayOf(PageRange.ALL_PAGES))
+        } catch (e: Exception) {
+            callback?.onWriteFailed(e.message)
         }
     }
 }
