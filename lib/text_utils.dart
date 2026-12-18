@@ -79,7 +79,22 @@ enum BlockKind { heading1, heading2, quote, bullet, divider, pageBreak, para }
 class Block {
   final BlockKind kind;
   final String text;
-  const Block(this.kind, this.text);
+
+  /// True for line-split continuation chunks of a long block that
+  /// flowed onto the next page (no repeated bullet glyph).
+  final bool continued;
+  const Block(this.kind, this.text, {this.continued = false});
+}
+
+/// Safe export file base name: keeps Unicode letters (Malayalam
+/// titles stay intact), removes only path-illegal characters.
+String safeFileBase(String title) {
+  var base = title.trim();
+  base = base.replaceAll(RegExp(r'[/\\:*?"<>|\u0000-\u001F\u007F]'), ' ');
+  base = base.replaceAll(RegExp(r'\s+'), ' ').trim();
+  base = base.replaceAll(RegExp(r'^[. ]+|[. ]+$'), '');
+  if (base.length > 120) base = base.substring(0, 120).trim();
+  return base.isEmpty ? 'Untitled' : base;
 }
 
 /// Split body into blocks using the reference Markdown shortcuts.

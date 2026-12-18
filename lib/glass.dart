@@ -239,56 +239,158 @@ Route<T> folioRoute<T>(Widget page) {
   );
 }
 
-/// Press-scale + haptic wrapper for premium-feeling controls.
+/// True when the user asked the OS to reduce motion; micro-
+/// interactions then become instant instead of animated.
+bool folioReducedMotion(BuildContext context) =>
+    MediaQuery.disableAnimationsOf(context);
+
+/// Press-scale wrapper for premium-feeling controls. Scale is driven
+/// by a passive [Listener], so it never steals taps from buttons,
+/// chips or tiles inside it; [onTap] is only for bare surfaces
+/// (nav items, mode segments) that have no button of their own.
 class Pressable extends StatefulWidget {
   final Widget child;
   final VoidCallback? onTap;
-  const Pressable({super.key, required this.child, this.onTap});
+
+  /// Scale while pressed (1 = no scale).
+  final double scale;
+  final bool haptic;
+  const Pressable({
+    super.key,
+    required this.child,
+    this.onTap,
+    this.scale = 0.965,
+    this.haptic = true,
+  });
   @override
   State<Pressable> createState() => _PressableState();
 }
 
 class _PressableState extends State<Pressable> {
   bool _down = false;
+
+  void _set(bool down) {
+    if (_down != down && mounted) setState(() => _down = down);
+  }
+
   @override
   Widget build(BuildContext context) {
+    final reduced = folioReducedMotion(context);
+    Widget child = AnimatedScale(
+      scale: _down && !reduced ? widget.scale : 1,
+      duration: Duration(milliseconds: reduced ? 0 : 140),
+      curve: Curves.easeOutCubic,
+      child: widget.child,
+    );
+    child = Listener(
+      onPointerDown: (_) => _set(true),
+      onPointerUp: (_) => _set(false),
+      onPointerCancel: (_) => _set(false),
+      child: child,
+    );
+    if (widget.onTap == null) return child;
     return GestureDetector(
-      onTapDown: (_) => setState(() => _down = true),
-      onTapUp: (_) => setState(() => _down = false),
-      onTapCancel: () => setState(() => _down = false),
-      onTap: widget.onTap == null
-          ? null
-          : () {
-              HapticFeedback.selectionClick();
-              widget.onTap!();
-            },
-      child: AnimatedScale(
-        scale: _down ? 0.965 : 1,
-        duration: const Duration(milliseconds: 140),
-        curve: Curves.easeOutCubic,
-        child: widget.child,
-      ),
+      behavior: HitTestBehavior.opaque,
+      onTap: () {
+        if (widget.haptic) HapticFeedback.selectionClick();
+        widget.onTap!();
+      },
+      child: child,
     );
   }
 }
 
-/// Staggered entrance for list items.
+/// Staggered entrance for list items (light: capped delay, capped
+/// travel, transform/opacity only).
 class Entrance extends StatelessWidget {
   final int index;
   final Widget child;
   const Entrance({super.key, required this.index, required this.child});
   @override
   Widget build(BuildContext context) {
+    if (folioReducedMotion(context)) return child;
     return TweenAnimationBuilder<double>(
       tween: Tween(begin: 0, end: 1),
-      duration: Duration(milliseconds: 420 + (index.clamp(0, 8) * 45)),
+      duration: Duration(milliseconds: 380 + (index.clamp(0, 6) * 40)),
       curve: Curves.easeOutCubic,
       builder: (context, value, child) => Opacity(
         opacity: value,
         child: Transform.translate(
-            offset: Offset(0, 14 * (1 - value)), child: child),
+            offset: Offset(0, 12 * (1 - value)), child: child),
       ),
       child: child,
     );
   }
+}
+
+/// Small pop-in (favourite star, success check). Replays when the
+/// widget's key changes.
+class PopIn extends StatelessWidget {
+  final Widget child;
+  const PopIn({super.key, required this.child});
+  @override
+  Widget build(BuildContext context) {
+    if (folioReducedMotion(context)) return child;
+    return TweenAnimationBuilder<double>(
+      tween: Tween(begin: 0, end: 1),
+      duration: const Duration(milliseconds: 340),
+      curve: Curves.easeOutBack,
+      builder: (context, value, child) => Opacity(
+        opacity: value.clamp(0, 1),
+        child: Transform.scale(scale: 0.55 + 0.45 * value, child: child),
+      ),
+      child: child,
+    );
+  }
+}
+
+/// Gentle fade-in for thumbnails/images once they are ready.
+class FadeIn extends StatelessWidget {
+  final Widget child;
+  const FadeIn({super.key, required this.child});
+  @override
+  Widget build(BuildContext context) {
+    if (folioReducedMotion(context)) return child;
+    return TweenAnimationBuilder<double>(
+      tween: Tween(begin: 0, end: 1),
+      duration: const Duration(milliseconds: 300),
+      curve: Curves.easeOutCubic,
+      builder: (context, value, child) =>
+          Opacity(opacity: value, child: child),
+      child: child,
+    );
+  }
+}
+
+/// Success message with an animated check, for save/export complete.
+void showSuccessSnack(BuildContext context, String message) {
+  final dark = Theme.of(context).brightness == Brightness.dark;
+  ScaffoldMessenger.of(context).showSnackBar(
+    SnackBar(
+      behavior: SnackBarBehavior.floating,
+      shape: RoundedRectangleBorder(
+          borderRadius: BorderRadius.circular(16)),
+      content: Row(
+        children: [
+          PopIn(
+            child: Container(
+              width: 26,
+              height: 26,
+              decoration: const BoxDecoration(
+                color: Color(0xFFED5325),
+                shape: BoxShape.circle,
+              ),
+              child: const Icon(Icons.check, size: 16, color: Colors.white),
+            ),
+          ),
+          const SizedBox(width: 12),
+          Expanded(
+            child: Text(message,
+                style: TextStyle(
+                    color: dark ? Colors.black : Colors.white)),
+          ),
+        ],
+      ),
+    ),
+  );
 }

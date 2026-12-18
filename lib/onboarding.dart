@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 
+import 'glass.dart' show Pressable;
 import 'main.dart' show FolioLogo, folioOrange;
 import 'ui_strings.dart';
 
@@ -139,7 +140,9 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
               child: SizedBox(
                 width: double.infinity,
                 height: 54,
-                child: FilledButton(
+                child: Pressable(
+                  scale: 0.97,
+                  child: FilledButton(
                   onPressed: _next,
                   style: FilledButton.styleFrom(
                     backgroundColor: folioOrange,
@@ -150,6 +153,7 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
                       _page >= 2 ? strings.getStarted : strings.next,
                       style: const TextStyle(
                           fontSize: 16, fontWeight: FontWeight.w700)),
+                  ),
                 ),
               ),
             ),

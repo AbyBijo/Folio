@@ -10,6 +10,7 @@ import 'package:pdf/widgets.dart' as pw;
 import 'glass.dart';
 import 'ui_strings.dart';
 import 'store.dart';
+import 'text_utils.dart';
 
 /// Phase 3 — Edit PDF (honest slice).
 ///
@@ -107,6 +108,7 @@ class _PdfEditorScreenState extends State<PdfEditorScreen> {
   List<List<double>> _sizes = []; // points, per source page
   List<PdfPageRef> _pages = [];
   int _current = 0;
+  int _direction = 1;
   _Tool _tool = _Tool.view;
   int _color = 0xFFED5325;
   bool _busy = false;
@@ -209,7 +211,10 @@ class _PdfEditorScreenState extends State<PdfEditorScreen> {
   void _go(int index) {
     if (_pages.isEmpty) return;
     HapticFeedback.selectionClick();
-    setState(() => _current = index.clamp(0, _pages.length - 1));
+    setState(() {
+      _direction = index >= _current ? 1 : -1;
+      _current = index.clamp(0, _pages.length - 1);
+    });
     _prefetch();
   }
 
@@ -316,8 +321,11 @@ class _PdfEditorScreenState extends State<PdfEditorScreen> {
   // ---- export -----------------------------------------------------------
 
   /// Compose one edited page (rotation + annotations) to PNG bytes.
-  Future<Uint8List> _composePage(PdfPageRef ref) async {
-    final png = await _render(ref.source, 1480);
+  Future<Uint8List> _composePage(PdfPageRef ref, int exportWidth) async {
+    // Bypass the view cache for export widths.
+    final png = exportWidth == 1480
+        ? await _render(ref.source, 1480)
+        : await FolioFiles.pdfRender(ref.source, exportWidth);
     final codec = await ui.instantiateImageCodec(png);
     final frame = await codec.getNextFrame();
     final image = frame.image;
@@ -416,10 +424,15 @@ class _PdfEditorScreenState extends State<PdfEditorScreen> {
         ),
       );
       await Future<void>.delayed(const Duration(milliseconds: 60));
+      final meta = await widget.store.readMeta();
+      final dpi = (meta['exportDpi'] as num?)?.toInt() ?? 200;
       final pdf = pw.Document(title: widget.name, creator: 'Folio PDF Studio');
       var done = 0;
       for (final ref in _pages) {
-        final png = await _composePage(ref);
+        final pageWidthPt = _sizes[ref.source][0];
+        final exportWidth =
+            (pageWidthPt * dpi / 72).round().clamp(600, 3500);
+        final png = await _composePage(ref, exportWidth);
         final size = _sizes[ref.source];
         final rotated = ref.rotation == 90 || ref.rotation == 270;
         final w = rotated ? size[1] : size[0];
@@ -435,7 +448,8 @@ class _PdfEditorScreenState extends State<PdfEditorScreen> {
       }
       final bytes = await pdf.save();
       closeProgress();
-      final base = widget.name.replaceAll(RegExp(r'\.pdf$', caseSensitive: false), '');
+      final base = safeFileBase(
+          widget.name.replaceAll(RegExp(r'\.pdf$', caseSensitive: false), ''));
       final name = '$base-edited.pdf';
       if (share) {
         final ok = await FolioFiles.shareFile(name, 'application/pdf', bytes);
@@ -443,9 +457,11 @@ class _PdfEditorScreenState extends State<PdfEditorScreen> {
       } else {
         final savedName =
             await FolioFiles.saveFile(name, 'application/pdf', bytes);
-        _snack(savedName == null
-            ? strings.saveCancelled
-            : strings.savedFileNamed(savedName));
+        if (savedName == null) {
+          _snack(strings.saveCancelled);
+        } else if (mounted) {
+          showSuccessSnack(context, strings.savedFileNamed(savedName));
+        }
       }
     } catch (e) {
       closeProgress();
@@ -521,9 +537,20 @@ class _PdfEditorScreenState extends State<PdfEditorScreen> {
         child: AspectRatio(
           aspectRatio: aspect,
           child: AnimatedSwitcher(
-            duration: const Duration(milliseconds: 320),
+            duration: Duration(
+                milliseconds: folioReducedMotion(context) ? 0 : 340),
             switchInCurve: Curves.easeOutCubic,
-            switchOutCurve: Curves.easeInCubic,
+            switchOutCurve: Curves.easeOutCubic,
+            transitionBuilder: (child, anim) => FadeTransition(
+              opacity: anim,
+              child: SlideTransition(
+                position: Tween<Offset>(
+                        begin: Offset(0.045 * _direction, 0),
+                        end: Offset.zero)
+                    .animate(anim),
+                child: child,
+              ),
+            ),
             child: KeyedSubtree(
               key: ValueKey('${ref.source}-${ref.rotation}'),
               child: _pageSurface(ref),
@@ -549,10 +576,13 @@ class _PdfEditorScreenState extends State<PdfEditorScreen> {
                     child: Center(child: CircularProgressIndicator()),
                   );
                 }
-                return RotatedBox(
-                  quarterTurns: ref.rotation ~/ 90,
-                  child: Image.memory(snapshot.data!,
-                      fit: BoxFit.fill, gaplessPlayback: true),
+                return FadeIn(
+                  key: ValueKey('page-img-${ref.source}'),
+                  child: RotatedBox(
+                    quarterTurns: ref.rotation ~/ 90,
+                    child: Image.memory(snapshot.data!,
+                        fit: BoxFit.fill, gaplessPlayback: true),
+                  ),
                 );
               },
             ),
@@ -642,7 +672,8 @@ class _PdfEditorScreenState extends State<PdfEditorScreen> {
           final selected = i == _current;
           return Padding(
             padding: const EdgeInsets.only(right: 8),
-            child: GestureDetector(
+            child: Pressable(
+              scale: 0.94,
               onTap: () => _go(i),
               child: AnimatedContainer(
                 duration: const Duration(milliseconds: 260),
@@ -662,8 +693,11 @@ class _PdfEditorScreenState extends State<PdfEditorScreen> {
                   borderRadius: BorderRadius.circular(7),
                   child: FutureBuilder<Uint8List>(
                     future: _render(ref.source, 160),
-                    builder: (context, snapshot) => snapshot.hasData
-                        ? Image.memory(snapshot.data!, fit: BoxFit.cover)
+                      builder: (context, snapshot) => snapshot.hasData
+                        ? FadeIn(
+                            key: ValueKey('thumb-${ref.source}'),
+                            child: Image.memory(snapshot.data!,
+                                fit: BoxFit.cover))
                         : const SizedBox.expand(),
                   ),
                 ),
@@ -707,11 +741,14 @@ class _PdfEditorScreenState extends State<PdfEditorScreen> {
     }
 
     Widget action(IconData icon, String tip, VoidCallback? onTap) {
-      return IconButton(
-        onPressed: onTap,
-        icon: Icon(icon, size: 21),
-        tooltip: tip,
-        visualDensity: VisualDensity.compact,
+      return Pressable(
+        scale: 0.88,
+        child: IconButton(
+          onPressed: onTap,
+          icon: Icon(icon, size: 21),
+          tooltip: tip,
+          visualDensity: VisualDensity.compact,
+        ),
       );
     }
 
@@ -771,9 +808,13 @@ class _PdfEditorScreenState extends State<PdfEditorScreen> {
                     ])
                       Padding(
                         padding: const EdgeInsets.only(right: 10),
-                        child: GestureDetector(
+                        child: Pressable(
+                          scale: 0.85,
                           onTap: () => setState(() => _color = c),
-                          child: Container(
+                          child: AnimatedContainer(
+                            duration:
+                                const Duration(milliseconds: 240),
+                            curve: Curves.easeOutCubic,
                             width: 28,
                             height: 28,
                             decoration: BoxDecoration(

@@ -33,6 +33,12 @@ class _FolioAppState extends State<FolioApp> {
   ThemeMode _mode = ThemeMode.system;
   String _lang = 'en';
   bool _splashDone = false;
+  // Blur transition overlay (language / theme change): centred
+  // lines over a blurred page; the change applies mid-blur.
+  List<String>? _overlayLines;
+  IconData? _overlayIcon;
+  bool _overlayVisible = false;
+  bool _overlayBusy = false;
   bool _onboarded = true;
   DocStore? _store;
 
@@ -59,14 +65,62 @@ class _FolioAppState extends State<FolioApp> {
     });
   }
 
-  Future<void> _setMode(ThemeMode mode) async {
-    setState(() => _mode = mode);
-    final store = _store;
-    if (store != null) {
-      final meta = await store.readMeta();
-      meta['appearance'] = mode.name;
-      await store.writeMeta(meta);
+  bool get _reducedMotion =>
+      WidgetsBinding.instance.platformDispatcher.accessibilityFeatures
+          .disableAnimations;
+
+  /// Runs [apply] mid-blur under a centred overlay, like the
+  /// language change. ~800 ms total; instant with reduced motion.
+  Future<void> _blurTransition(
+      List<String> lines, IconData? icon, Future<void> Function() apply) async {
+    if (_overlayBusy) {
+      await apply();
+      return;
     }
+    if (_reducedMotion) {
+      await apply();
+      return;
+    }
+    _overlayBusy = true;
+    setState(() {
+      _overlayLines = lines;
+      _overlayIcon = icon;
+      _overlayVisible = true;
+    });
+    await Future<void>.delayed(const Duration(milliseconds: 380));
+    if (!mounted) return;
+    await apply();
+    await Future<void>.delayed(const Duration(milliseconds: 420));
+    if (!mounted) return;
+    setState(() => _overlayVisible = false);
+    await Future<void>.delayed(const Duration(milliseconds: 260));
+    if (mounted) {
+      setState(() {
+        _overlayLines = null;
+        _overlayIcon = null;
+      });
+    }
+    _overlayBusy = false;
+  }
+
+  Future<void> _setMode(ThemeMode mode) async {
+    if (mode == _mode) return;
+    final strings = FolioStrings(_lang);
+    final (label, icon) = switch (mode) {
+      ThemeMode.light => (strings.lightMode, Icons.light_mode_outlined),
+      ThemeMode.dark => (strings.darkMode, Icons.dark_mode_outlined),
+      ThemeMode.system =>
+        (strings.systemMode, Icons.brightness_auto_outlined),
+    };
+    await _blurTransition([label], icon, () async {
+      if (mounted) setState(() => _mode = mode);
+      final store = _store;
+      if (store != null) {
+        final meta = await store.readMeta();
+        meta['appearance'] = mode.name;
+        await store.writeMeta(meta);
+      }
+    });
   }
 
   Future<void> _finishOnboarding() async {
@@ -80,13 +134,25 @@ class _FolioAppState extends State<FolioApp> {
   }
 
   Future<void> _setLang(String lang) async {
-    setState(() => _lang = lang);
-    final store = _store;
-    if (store != null) {
-      final meta = await store.readMeta();
-      meta['language'] = lang;
-      await store.writeMeta(meta);
-    }
+    if (lang == _lang) return;
+    // Blur overlay: 'Changing language' in the language being left
+    // and the language being entered, centred on two lines.
+    await _blurTransition(
+      [
+        FolioStrings(_lang).changingLanguage,
+        FolioStrings(lang).changingLanguage,
+      ],
+      Icons.language_outlined,
+      () async {
+        if (mounted) setState(() => _lang = lang);
+        final store = _store;
+        if (store != null) {
+          final meta = await store.readMeta();
+          meta['language'] = lang;
+          await store.writeMeta(meta);
+        }
+      },
+    );
   }
 
   ThemeData _theme(Brightness brightness) {
@@ -187,6 +253,78 @@ class _FolioAppState extends State<FolioApp> {
       theme: _theme(Brightness.light),
       darkTheme: _theme(Brightness.dark),
       themeMode: _mode,
+      builder: (context, child) {
+        final dark = Theme.of(context).brightness == Brightness.dark;
+        final reduced = folioReducedMotion(context);
+        return Stack(
+          children: [
+            // Colour transitions glide instead of snapping when the
+            // theme flips mid-blur.
+            AnimatedTheme(
+              data: Theme.of(context),
+              duration: Duration(milliseconds: reduced ? 0 : 450),
+              curve: Curves.easeOutCubic,
+              child: child ?? const SizedBox.shrink(),
+            ),
+            if (_overlayLines != null)
+              Positioned.fill(
+                child: IgnorePointer(
+                  child: AnimatedOpacity(
+                    opacity: _overlayVisible ? 1 : 0,
+                    duration:
+                        Duration(milliseconds: reduced ? 0 : 260),
+                    curve: Curves.easeOutCubic,
+                    child: ClipRect(
+                      child: BackdropFilter(
+                        filter:
+                            ui.ImageFilter.blur(sigmaX: 18, sigmaY: 18),
+                        child: Container(
+                          color: dark
+                              ? Colors.black.withValues(alpha: 0.35)
+                              : Colors.white.withValues(alpha: 0.35),
+                          alignment: Alignment.center,
+                          child: AnimatedScale(
+                            scale: _overlayVisible ? 1 : 0.96,
+                            duration: Duration(
+                                milliseconds: reduced ? 0 : 320),
+                            curve: Curves.easeOutCubic,
+                            child: Column(
+                              mainAxisSize: MainAxisSize.min,
+                              children: [
+                                if (_overlayIcon != null) ...[
+                                  Icon(_overlayIcon,
+                                      size: 34,
+                                      color:
+                                          dark ? Colors.white : Colors.black),
+                                  const SizedBox(height: 14),
+                                ],
+                                for (final (i, line)
+                                    in _overlayLines!.indexed) ...[
+                                  if (i > 0) const SizedBox(height: 8),
+                                  Text(
+                                    line,
+                                    textAlign: TextAlign.center,
+                                    style: TextStyle(
+                                      fontSize: 22,
+                                      fontWeight: FontWeight.w700,
+                                      color:
+                                          dark ? Colors.white : Colors.black,
+                                      fontFamilyFallback: const ['Mala'],
+                                    ),
+                                  ),
+                                ],
+                              ],
+                            ),
+                          ),
+                        ),
+                      ),
+                    ),
+                  ),
+                ),
+              ),
+          ],
+        );
+      },
       home: !_splashDone
           ? SplashScreen(onDone: () => setState(() => _splashDone = true))
           : _store == null
@@ -325,6 +463,7 @@ class _LibraryScreenState extends State<LibraryScreen> {
   String _query = '';
   bool _loading = true;
   String _filter = 'all'; // all | favourites | trash | folder:<name>
+  final Set<String> _leaving = {}; // cards sliding out (trash/restore)
   FolioStrings get strings => FolioStrings(widget.lang);
 
   @override
@@ -356,6 +495,24 @@ class _LibraryScreenState extends State<LibraryScreen> {
       ScaffoldMessenger.of(context)
           .showSnackBar(SnackBar(content: Text(message)));
     }
+  }
+
+  void _success(String message) {
+    if (mounted) showSuccessSnack(context, message);
+  }
+
+  /// Slide/fade a card out, then run [action] (trash, restore,
+  /// delete-forever) so removal feels physical, not abrupt.
+  Future<void> _animateOut(
+      FolioDoc doc, Future<void> Function() action) async {
+    if (folioReducedMotion(context)) {
+      await action();
+      return;
+    }
+    setState(() => _leaving.add(doc.id));
+    await Future<void>.delayed(const Duration(milliseconds: 240));
+    await action();
+    if (mounted) setState(() => _leaving.remove(doc.id));
   }
 
   Future<void> _open(FolioDoc doc) async {
@@ -444,14 +601,16 @@ class _LibraryScreenState extends State<LibraryScreen> {
     for (final doc in trashed) {
       await widget.store.delete(doc);
     }
-    _snack(strings.trashEmptied);
+    _success(strings.trashEmptied);
     _load();
   }
 
   Future<void> _delete(FolioDoc doc) async {
     if (!doc.trashed) {
-      doc.trashed = true;
-      await widget.store.save(doc);
+      await _animateOut(doc, () async {
+        doc.trashed = true;
+        await widget.store.save(doc);
+      });
       _snack(strings.movedToTrash);
       _load();
       return;
@@ -472,15 +631,18 @@ class _LibraryScreenState extends State<LibraryScreen> {
       ),
     );
     if (ok == true) {
-      await widget.store.delete(doc);
+      await _animateOut(doc, () => widget.store.delete(doc));
       _load();
     }
   }
 
   Future<void> _toggleFavourite(FolioDoc doc) async {
-    doc.favourite = !doc.favourite;
+    // In place, so the star can pop and the list does not replay
+    // its entrance; only leaving the favourites filter reloads.
+    setState(() => doc.favourite = !doc.favourite);
+    HapticFeedback.selectionClick();
     await widget.store.save(doc);
-    _load();
+    if (_filter == 'favourites' && !doc.favourite) _load();
   }
 
   Future<void> _moveToFolder(FolioDoc doc) async {
@@ -549,29 +711,35 @@ class _LibraryScreenState extends State<LibraryScreen> {
           Text('Folio', style: TextStyle(fontWeight: FontWeight.w800)),
         ]),
         actions: [
-          IconButton(
-              onPressed: () async {
-                try {
-                  await openPdfEditor(context, widget.store,
-                      lang: widget.lang);
-                } catch (e) {
-                  _snack(strings.couldNotOpenPdf(e));
-                }
-              },
-              icon: const Icon(Icons.picture_as_pdf_outlined),
-              tooltip: strings.openPdf),
-          IconButton(
-              onPressed: _import,
-              icon: const Icon(Icons.file_upload_outlined),
-              tooltip: strings.import),
-          IconButton(
-              onPressed: _settings,
-              icon: const Icon(Icons.settings_outlined),
-              tooltip: strings.settings),
+          Pressable(
+              scale: 0.88,
+              child: IconButton(
+                  onPressed: () async {
+                    try {
+                      await openPdfEditor(context, widget.store,
+                          lang: widget.lang);
+                    } catch (e) {
+                      _snack(strings.couldNotOpenPdf(e));
+                    }
+                  },
+                  icon: const Icon(Icons.picture_as_pdf_outlined),
+                  tooltip: strings.openPdf)),
+          Pressable(
+              scale: 0.88,
+              child: IconButton(
+                  onPressed: _import,
+                  icon: const Icon(Icons.file_upload_outlined),
+                  tooltip: strings.import)),
+          Pressable(
+              scale: 0.88,
+              child: IconButton(
+                  onPressed: _settings,
+                  icon: const Icon(Icons.settings_outlined),
+                  tooltip: strings.settings)),
         ],
       ),
       floatingActionButton: Pressable(
-        onTap: _newDoc,
+        scale: 0.94,
         child: FloatingActionButton.extended(
         onPressed: _newDoc,
         backgroundColor: folioOrange,
@@ -606,11 +774,16 @@ class _LibraryScreenState extends State<LibraryScreen> {
                       ])
                         Padding(
                           padding: const EdgeInsets.only(right: 8),
-                          child: ChoiceChip(
-                            label: Text(chip.$2),
-                            selected: _filter == chip.$1,
-                            onSelected: (_) =>
-                                setState(() => _filter = chip.$1),
+                          child: Pressable(
+                            scale: 0.94,
+                            child: ChoiceChip(
+                              label: Text(chip.$2),
+                              selected: _filter == chip.$1,
+                              onSelected: (_) {
+                                HapticFeedback.selectionClick();
+                                setState(() => _filter = chip.$1);
+                              },
+                            ),
                           ),
                         ),
                     ],
@@ -642,30 +815,29 @@ class _LibraryScreenState extends State<LibraryScreen> {
                             final doc = filtered[i];
                             final date = DateTime.fromMillisecondsSinceEpoch(
                                 doc.updatedAt);
+                            final leaving = _leaving.contains(doc.id);
                             return Entrance(
+                              key: ValueKey('doc-${doc.id}'),
                               index: i,
-                              child: Card(
+                              child: AnimatedSlide(
+                                offset: leaving
+                                    ? const Offset(-0.08, 0)
+                                    : Offset.zero,
+                                duration:
+                                    const Duration(milliseconds: 240),
+                                curve: Curves.easeInCubic,
+                                child: AnimatedOpacity(
+                                  opacity: leaving ? 0 : 1,
+                                  duration:
+                                      const Duration(milliseconds: 240),
+                                  child: Pressable(
+                                    scale: 0.985,
+                                    child: Card(
                               margin: const EdgeInsets.only(bottom: 12),
                               child: ListTile(
                                 contentPadding: const EdgeInsets.symmetric(
                                     horizontal: 20, vertical: 12),
-                                leading: Container(
-                                  width: 48,
-                                  height: 60,
-                                  decoration: BoxDecoration(
-                                    color: docColor(doc.bg),
-                                    borderRadius: BorderRadius.circular(12),
-                                    border: Border.all(
-                                        color: Colors.black12),
-                                  ),
-                                  child: Center(
-                                    child: Text('Aa',
-                                        style: TextStyle(
-                                            color: docColor(doc.ink),
-                                            fontFamily: doc.bodyFontFamily,
-                                            fontSize: 18)),
-                                  ),
-                                ),
+                                leading: _DocThumbnail(doc: doc),
                                 title: Text(
                                     doc.title.isEmpty ||
                                             doc.title == 'Untitled'
@@ -678,9 +850,22 @@ class _LibraryScreenState extends State<LibraryScreen> {
                                 trailing: Row(
                                   mainAxisSize: MainAxisSize.min,
                                   children: [
-                                    if (doc.favourite)
-                                      const Icon(Icons.star,
-                                          color: folioOrange, size: 18),
+                                    AnimatedSwitcher(
+                                      duration: const Duration(
+                                          milliseconds: 260),
+                                      transitionBuilder: (child, anim) =>
+                                          ScaleTransition(
+                                              scale: anim, child: child),
+                                      child: doc.favourite
+                                          ? const PopIn(
+                                              key: ValueKey('star'),
+                                              child: Icon(Icons.star,
+                                                  color: folioOrange,
+                                                  size: 18))
+                                          : const SizedBox(
+                                              key: ValueKey('nostar'),
+                                              width: 0),
+                                    ),
                                     PopupMenuButton<String>(
                                       onSelected: (v) async {
                                         if (v == 'duplicate') {
@@ -693,8 +878,12 @@ class _LibraryScreenState extends State<LibraryScreen> {
                                           _moveToFolder(doc);
                                         }
                                         if (v == 'restore') {
-                                          doc.trashed = false;
-                                          await widget.store.save(doc);
+                                          await _animateOut(doc,
+                                              () async {
+                                            doc.trashed = false;
+                                            await widget.store
+                                                .save(doc);
+                                          });
                                           _load();
                                         }
                                         if (v == 'delete') _delete(doc);
@@ -726,6 +915,9 @@ class _LibraryScreenState extends State<LibraryScreen> {
                                 ),
                                 onTap: () => _open(doc),
                               ),
+                                    ),
+                                  ),
+                                ),
                               ),
                             );
                           },
@@ -737,6 +929,89 @@ class _LibraryScreenState extends State<LibraryScreen> {
   }
 }
 
+
+
+/// Library thumbnail: the document's actual first page (cover when
+/// enabled, else page 1), painted scaled — no bitmap work. 'Aa'
+/// only for a completely empty document.
+class _DocThumbnail extends StatefulWidget {
+  final FolioDoc doc;
+  const _DocThumbnail({required this.doc});
+  @override
+  State<_DocThumbnail> createState() => _DocThumbnailState();
+}
+
+class _DocThumbnailState extends State<_DocThumbnail> {
+  ui.Image? _photo;
+
+  @override
+  void initState() {
+    super.initState();
+    if (widget.doc.hasPhoto) {
+      decodePhoto(widget.doc).then((image) {
+        if (!mounted) {
+          image?.dispose();
+          return;
+        }
+        setState(() => _photo = image);
+      });
+    }
+  }
+
+  @override
+  void dispose() {
+    _photo?.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final doc = widget.doc;
+    final empty = doc.body.trim().isEmpty &&
+        (doc.title.trim().isEmpty || doc.title.trim() == 'Untitled') &&
+        doc.author.trim().isEmpty &&
+        doc.sub.trim().isEmpty;
+    return Container(
+      width: 48,
+      height: 60,
+      decoration: BoxDecoration(
+        color: docColor(doc.bg),
+        borderRadius: BorderRadius.circular(12),
+        border: Border.all(color: Colors.black12),
+      ),
+      clipBehavior: Clip.antiAlias,
+      child: FadeIn(
+          child: empty
+          ? Center(
+              child: Text('Aa',
+                  style: TextStyle(
+                      color: docColor(doc.ink),
+                      fontFamily: doc.bodyFontFamily,
+                      fontSize: 18)),
+            )
+          : IgnorePointer(
+              child: LayoutBuilder(builder: (context, constraints) {
+                final scaleX = constraints.maxWidth / doc.pageWidth;
+                final scaleY = constraints.maxHeight / doc.pageHeight;
+                final scale = scaleX < scaleY ? scaleX : scaleY;
+                return Center(
+                  child: CustomPaint(
+                    size: Size(doc.pageWidth * scale, doc.pageHeight * scale),
+                    painter: FolioPagePainter(
+                      doc: doc,
+                      page: 0,
+                      totalPages:
+                          paginateMeasured(doc).length + (doc.cover ? 1 : 0),
+                      scale: scale,
+                      photo: _photo,
+                    ),
+                  ),
+                );
+              }),
+            )),
+    );
+  }
+}
 
 /// Settings has its own full page (user requirement, Phase 2).
 class SettingsScreen extends StatefulWidget {
@@ -764,6 +1039,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
   late String _lang;
   List<Map<String, dynamic>> _fonts = [];
   List<Map<String, dynamic>> _templates = [];
+  int _exportDpi = 200;
 
   FolioStrings get strings => FolioStrings(_lang);
 
@@ -778,11 +1054,21 @@ class _SettingsScreenState extends State<SettingsScreen> {
   Future<void> _load() async {
     final fonts = await widget.store.customFonts();
     final templates = await widget.store.templates();
+    final meta = await widget.store.readMeta();
     if (!mounted) return;
     setState(() {
       _fonts = fonts;
       _templates = templates;
+      final dpi = (meta['exportDpi'] as num?)?.toInt() ?? 200;
+      _exportDpi = [150, 200, 300, 400].contains(dpi) ? dpi : 200;
     });
+  }
+
+  Future<void> _setExportDpi(int dpi) async {
+    setState(() => _exportDpi = dpi);
+    final meta = await widget.store.readMeta();
+    meta['exportDpi'] = dpi;
+    await widget.store.writeMeta(meta);
   }
 
   void _snack(String message) => ScaffoldMessenger.of(context)
@@ -800,14 +1086,90 @@ class _SettingsScreenState extends State<SettingsScreen> {
       await widget.store
           .addCustomFont(name, picked['bytes'] as Uint8List);
       await _load();
-      _snack(strings.fontAdded);
+      showSuccessSnack(context, strings.fontAdded);
     } catch (e) {
       _snack(strings.fontImportFailed(e));
     }
   }
 
+  /// Animated capsule selector: the selected pill slides under the
+  /// labels (appearance / language), with press-scale + haptic.
+  Widget _capsule<T>({
+    required List<(T, String)> options,
+    required T selected,
+    required ValueChanged<T> onChanged,
+  }) {
+    final dark = Theme.of(context).brightness == Brightness.dark;
+    final index = options.indexWhere((o) => o.$1 == selected);
+    final alignX = options.length <= 1
+        ? 0.0
+        : -1 + 2 * (index < 0 ? 0 : index) / (options.length - 1);
+    return Container(
+      height: 48,
+      padding: const EdgeInsets.all(5),
+      decoration: BoxDecoration(
+        color: dark ? const Color(0xFF1C1C1E) : const Color(0xFFECECF0),
+        borderRadius: BorderRadius.circular(99),
+      ),
+      child: Stack(
+        children: [
+          AnimatedAlign(
+            alignment: Alignment(alignX, 0),
+            duration: Duration(
+                milliseconds: folioReducedMotion(context) ? 0 : 340),
+            curve: Curves.easeOutCubic,
+            child: FractionallySizedBox(
+              widthFactor: 1 / options.length,
+              heightFactor: 1,
+              child: Container(
+                decoration: BoxDecoration(
+                  color: dark
+                      ? Colors.white.withValues(alpha: 0.18)
+                      : const Color(0xFFDEDDE3),
+                  borderRadius: BorderRadius.circular(99),
+                ),
+              ),
+            ),
+          ),
+          Row(
+            children: [
+              for (final option in options)
+                Expanded(
+                  child: Pressable(
+                    scale: 0.95,
+                    onTap: () {
+                      if (option.$1 != selected) onChanged(option.$1);
+                    },
+                    child: Center(
+                      child: AnimatedDefaultTextStyle(
+                        duration: const Duration(milliseconds: 240),
+                        style: TextStyle(
+                          fontFamilyFallback: const ['Mala'],
+                          color: dark ? Colors.white : Colors.black,
+                          fontWeight: option.$1 == selected
+                              ? FontWeight.w700
+                              : FontWeight.w500,
+                        ),
+                        child: Text(option.$2,
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis),
+                      ),
+                    ),
+                  ),
+                ),
+            ],
+          ),
+        ],
+      ),
+    );
+  }
+
+  int _sectionIndex = 0;
+
   Widget _section(String title, List<Widget> children) {
-    return Padding(
+    return Entrance(
+        index: _sectionIndex++,
+        child: Padding(
       padding: const EdgeInsets.only(bottom: 22),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
@@ -827,7 +1189,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
           ),
         ],
       ),
-    );
+        ));
   }
 
   Widget _developerLink({
@@ -854,6 +1216,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
 
   @override
   Widget build(BuildContext context) {
+    _sectionIndex = 0;
     return Scaffold(
       appBar: AppBar(title: Text(strings.settings)),
       body: ListView(
@@ -866,19 +1229,16 @@ class _SettingsScreenState extends State<SettingsScreen> {
           _section(strings.appearance, [
             Padding(
               padding: const EdgeInsets.all(16),
-              child: SegmentedButton<ThemeMode>(
-                segments: [
-                  ButtonSegment(
-                      value: ThemeMode.system, label: Text(strings.system)),
-                  ButtonSegment(
-                      value: ThemeMode.light, label: Text(strings.light)),
-                  ButtonSegment(
-                      value: ThemeMode.dark, label: Text(strings.dark)),
+              child: _capsule<ThemeMode>(
+                options: [
+                  (ThemeMode.system, strings.system),
+                  (ThemeMode.light, strings.light),
+                  (ThemeMode.dark, strings.dark),
                 ],
-                selected: {_mode},
-                onSelectionChanged: (s) {
-                  setState(() => _mode = s.first);
-                  widget.onAppearance(s.first);
+                selected: _mode,
+                onChanged: (mode) {
+                  setState(() => _mode = mode);
+                  widget.onAppearance(mode);
                 },
               ),
             ),
@@ -886,16 +1246,46 @@ class _SettingsScreenState extends State<SettingsScreen> {
           _section(strings.language, [
             Padding(
               padding: const EdgeInsets.all(16),
-              child: SegmentedButton<String>(
-                segments: const [
-                  ButtonSegment(value: 'en', label: Text('English')),
-                  ButtonSegment(value: 'ml', label: Text('മലയാളം')),
-                ],
-                selected: {_lang},
-                onSelectionChanged: (s) {
-                  setState(() => _lang = s.first);
-                  widget.onLang(s.first);
+              child: _capsule<String>(
+                options: const [('en', 'English'), ('ml', 'മലയാളം')],
+                selected: _lang,
+                onChanged: (lang) {
+                  setState(() => _lang = lang);
+                  widget.onLang(lang);
                 },
+              ),
+            ),
+          ]),
+          _section(strings.exportQuality, [
+            Padding(
+              padding: const EdgeInsets.fromLTRB(16, 16, 16, 8),
+              child: Wrap(
+                spacing: 8,
+                runSpacing: 8,
+                children: [
+                  for (final dpi in const [150, 200, 300, 400])
+                    Pressable(
+                      scale: 0.94,
+                      child: ChoiceChip(
+                        label:
+                            Text('${strings.qualityName(dpi)} · $dpi DPI'),
+                        selected: _exportDpi == dpi,
+                        onSelected: (_) {
+                          HapticFeedback.selectionClick();
+                          _setExportDpi(dpi);
+                        },
+                      ),
+                    ),
+                ],
+              ),
+            ),
+            Padding(
+              padding: const EdgeInsets.fromLTRB(20, 4, 20, 16),
+              child: Text(
+                '${(595 * _exportDpi / 72).round()} × '
+                '${(842 * _exportDpi / 72).round()} px · A4\n'
+                '${strings.exportQualityHint}',
+                style: const TextStyle(color: Color(0xFF636366)),
               ),
             ),
           ]),
@@ -964,7 +1354,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
               onTap: () => showLicensePage(
                   context: context,
                   applicationName: 'Folio',
-                  applicationVersion: '1.3.0'),
+                  applicationVersion: '1.3.5'),
             ),
           ]),
           _section(strings.aboutDeveloper, [
@@ -981,14 +1371,20 @@ class _SettingsScreenState extends State<SettingsScreen> {
             _developerLink(
               icon: Icons.language_outlined,
               title: strings.website,
-              url: 'https://abybijo.com',
-              label: 'abybijo.com',
+              url: 'https://abybijo.web.app',
+              label: 'abybijo.web.app',
             ),
             _developerLink(
               icon: Icons.code_outlined,
               title: 'GitHub',
               url: 'https://github.com/AbyBijo',
               label: 'github.com/AbyBijo',
+            ),
+            _developerLink(
+              icon: Icons.coffee_outlined,
+              title: strings.buyMeCoffee,
+              url: 'https://www.buymeacoffee.com/AbyBijo',
+              label: 'buymeacoffee.com/AbyBijo',
             ),
           ]),
         ],
@@ -1015,6 +1411,7 @@ class _EditorScreenState extends State<EditorScreen> {
   bool _preview = false;
   int _inspectorIndex = 0;
   int _page = 0;
+  int _pageDirection = 1; // for page-turn slide
   double _zoom = 1;
   final List<String> _undo = [];
   final List<String> _redo = [];
@@ -1131,10 +1528,7 @@ class _EditorScreenState extends State<EditorScreen> {
         '$prefix$snippet'));
   }
 
-  String get _fileBase {
-    final base = doc.title.trim().isEmpty ? 'Untitled' : doc.title.trim();
-    return base.replaceAll(RegExp(r'[^\w\- ]+'), '').trim();
-  }
+  String get _fileBase => safeFileBase(doc.title);
 
   bool _exporting = false;
 
@@ -1143,7 +1537,12 @@ class _EditorScreenState extends State<EditorScreen> {
   Future<(Uint8List, bool)> _pdfBytes(
       void Function(int done, int total) onProgress) async {
     try {
-      return (await buildExactPdf(doc, onProgress: onProgress), true);
+      final meta = await widget.store.readMeta();
+      final dpi = (meta['exportDpi'] as num?)?.toInt() ?? 200;
+      return (
+        await buildExactPdf(doc, onProgress: onProgress, dpi: dpi),
+        true
+      );
     } catch (_) {
       return (await buildPdf(doc, onProgress: onProgress), false);
     }
@@ -1248,7 +1647,7 @@ class _EditorScreenState extends State<EditorScreen> {
       closeProgress();
       if (!mounted) return;
       if (!exact) _snack(strings.exactRenderFallback);
-      if (kind == 'template') _snack(strings.templateSaved);
+      if (kind == 'template') showSuccessSnack(context, strings.templateSaved);
       final action = await showModalBottomSheet<String>(
         context: context,
         backgroundColor: Colors.transparent,
@@ -1279,9 +1678,11 @@ class _EditorScreenState extends State<EditorScreen> {
         // Success only after native write + byte verification.
         final savedName = await FolioFiles.saveFile(name, mime, bytes);
         if (!mounted) return;
-        _snack(savedName == null
-            ? strings.saveCancelled
-            : strings.savedFileNamed(savedName));
+        if (savedName == null) {
+          _snack(strings.saveCancelled);
+        } else {
+          showSuccessSnack(context, strings.savedFileNamed(savedName));
+        }
       } else if (action == 'share') {
         final ok = await FolioFiles.shareFile(name, mime, bytes);
         if (!ok && mounted) _snack(strings.shareFailed);
@@ -1389,7 +1790,8 @@ class _EditorScreenState extends State<EditorScreen> {
   void _snack(String message) => ScaffoldMessenger.of(context)
       .showSnackBar(SnackBar(content: Text(message)));
 
-  int get _totalPages => paginate(doc).length + (doc.cover ? 1 : 0);
+  int get _totalPages =>
+      paginateMeasured(doc).length + (doc.cover ? 1 : 0);
 
   @override
   Widget build(BuildContext context) {
@@ -1406,17 +1808,36 @@ class _EditorScreenState extends State<EditorScreen> {
         ),
         actions: [
           Center(
-              child: Text(_saveState,
+            child: Row(mainAxisSize: MainAxisSize.min, children: [
+              AnimatedSwitcher(
+                duration: const Duration(milliseconds: 260),
+                transitionBuilder: (child, anim) =>
+                    ScaleTransition(scale: anim, child: child),
+                child: _saveState == strings.saved
+                    ? const PopIn(
+                        key: ValueKey('saved-check'),
+                        child: Icon(Icons.check_circle,
+                            size: 15, color: folioOrange))
+                    : const SizedBox(key: ValueKey('no-check'), width: 15),
+              ),
+              const SizedBox(width: 4),
+              Text(_saveState,
                   style: const TextStyle(
-                      fontSize: 12, color: Color(0xFF636366)))),
-          IconButton(
-              onPressed: _undo.isEmpty ? null : _doUndo,
-              icon: const Icon(Icons.undo),
-              tooltip: strings.undo),
-          IconButton(
-              onPressed: _redo.isEmpty ? null : _doRedo,
-              icon: const Icon(Icons.redo),
-              tooltip: strings.redo),
+                      fontSize: 12, color: Color(0xFF636366))),
+            ]),
+          ),
+          Pressable(
+              scale: 0.88,
+              child: IconButton(
+                  onPressed: _undo.isEmpty ? null : _doUndo,
+                  icon: const Icon(Icons.undo),
+                  tooltip: strings.undo)),
+          Pressable(
+              scale: 0.88,
+              child: IconButton(
+                  onPressed: _redo.isEmpty ? null : _doRedo,
+                  icon: const Icon(Icons.redo),
+                  tooltip: strings.redo)),
           PopupMenuButton<String>(
             tooltip: strings.export,
             onSelected: _export,
@@ -1434,7 +1855,9 @@ class _EditorScreenState extends State<EditorScreen> {
               _exportItem('backup', Icons.backup_outlined,
                   strings.backUpProject),
             ],
-            child: Container(
+            child: Pressable(
+              scale: 0.94,
+              child: Container(
               height: 42,
               margin: const EdgeInsets.symmetric(horizontal: 8, vertical: 7),
               padding: const EdgeInsets.symmetric(horizontal: 18),
@@ -1445,6 +1868,7 @@ class _EditorScreenState extends State<EditorScreen> {
                   child: Text(strings.export,
                       style: const TextStyle(
                           color: Colors.white, fontWeight: FontWeight.w700))),
+              ),
             ),
           ),
         ],
@@ -1618,16 +2042,33 @@ class _EditorScreenState extends State<EditorScreen> {
       child: Row(
         mainAxisAlignment: MainAxisAlignment.center,
         children: [
-          IconButton(
-              onPressed:
-                  _page > 0 ? () => setState(() => _page--) : null,
-              icon: const Icon(Icons.chevron_left)),
-          Text('${_page + 1} / $_totalPages'),
-          IconButton(
-              onPressed: _page < _totalPages - 1
-                  ? () => setState(() => _page++)
-                  : null,
-              icon: const Icon(Icons.chevron_right)),
+          Pressable(
+              scale: 0.88,
+              child: IconButton(
+                  onPressed: _page > 0
+                      ? () => setState(() {
+                            _pageDirection = -1;
+                            _page--;
+                          })
+                      : null,
+                  icon: const Icon(Icons.chevron_left))),
+          AnimatedSwitcher(
+            duration: const Duration(milliseconds: 240),
+            transitionBuilder: (child, anim) =>
+                FadeTransition(opacity: anim, child: child),
+            child: Text('${_page + 1} / $_totalPages',
+                key: ValueKey(_page)),
+          ),
+          Pressable(
+              scale: 0.88,
+              child: IconButton(
+                  onPressed: _page < _totalPages - 1
+                      ? () => setState(() {
+                            _pageDirection = 1;
+                            _page++;
+                          })
+                      : null,
+                  icon: const Icon(Icons.chevron_right))),
           const SizedBox(width: 12),
           IconButton(
               onPressed: () =>
@@ -1682,12 +2123,26 @@ class _EditorScreenState extends State<EditorScreen> {
                       }
                     : null,
                 child: AnimatedSwitcher(
-                  duration: const Duration(milliseconds: 320),
+                  duration: Duration(
+                      milliseconds:
+                          folioReducedMotion(context) ? 0 : 340),
                   switchInCurve: Curves.easeOutCubic,
                   switchOutCurve: Curves.easeOutCubic,
-                  child: CustomPaint(
+                  transitionBuilder: (child, anim) {
+                    final slide = Tween<Offset>(
+                      begin: Offset(0.045 * _pageDirection, 0),
+                      end: Offset.zero,
+                    ).animate(anim);
+                    return FadeTransition(
+                      opacity: anim,
+                      child: SlideTransition(position: slide, child: child),
+                    );
+                  },
+                  child: KeyedSubtree(
+                    key: ValueKey('preview-page-$_page'),
+                    child: CustomPaint(
                     key: ValueKey(
-                        '$_page-${doc.updatedAt}-${doc.photoX}-${doc.photoY}'),
+                        '${doc.updatedAt}-${doc.photoX}-${doc.photoY}'),
                     size: Size(
                         doc.pageWidth * scale, doc.pageHeight * scale),
                     painter: FolioPagePainter(
@@ -1696,6 +2151,7 @@ class _EditorScreenState extends State<EditorScreen> {
                       totalPages: _totalPages,
                       scale: scale,
                       photo: _photoImage,
+                    ),
                     ),
                   ),
                 ),
@@ -1709,6 +2165,13 @@ class _EditorScreenState extends State<EditorScreen> {
 
   void _openInspector(int index) {
     HapticFeedback.selectionClick();
+    if (index == 3) {
+      // Cover editing: keep the preview page in view above the sheet.
+      setState(() {
+        _preview = true;
+        if (doc.cover) _page = 0;
+      });
+    }
     showModalBottomSheet<void>(
       context: context,
       isScrollControlled: true,
@@ -1728,9 +2191,13 @@ class _EditorScreenState extends State<EditorScreen> {
 
           return DraggableScrollableSheet(
             expand: false,
-            initialChildSize: 0.62,
+            // Cover opens at half height and stays there while
+            // adjusting; only the user's drag expands it.
+            initialChildSize: index == 3 ? 0.5 : 0.62,
             minChildSize: 0.35,
             maxChildSize: 0.92,
+            snap: index == 3,
+            snapSizes: index == 3 ? const [0.5, 0.92] : null,
             builder: (context, controller) => GlassSheet(
               heading: [
                 strings.text,
@@ -1790,7 +2257,10 @@ class _EditorScreenState extends State<EditorScreen> {
             contentPadding: EdgeInsets.zero,
             title: Text(strings.markdownShortcuts),
             value: doc.syntax,
-            onChanged: (v) => update(() => doc.syntax = v),
+            onChanged: (v) {
+              HapticFeedback.selectionClick();
+              update(() => doc.syntax = v);
+            },
           ),
           Text(strings.wordsChars(wordCount(doc.body), doc.body.length)),
           const SizedBox(height: 8),
@@ -1811,9 +2281,12 @@ class _EditorScreenState extends State<EditorScreen> {
             crossAxisSpacing: 10,
             children: [
               for (var i = 0; i < folioThemes.length; i++)
-                InkWell(
+                Pressable(
+                  scale: 0.97,
                   onTap: () => update(() => doc.applyTheme(i)),
-                  child: Container(
+                  child: AnimatedContainer(
+                    duration: const Duration(milliseconds: 280),
+                    curve: Curves.easeOutCubic,
                     padding: const EdgeInsets.all(12),
                     decoration: BoxDecoration(
                       color: docColor(folioThemes[i].bg),
@@ -1908,16 +2381,21 @@ class _EditorScreenState extends State<EditorScreen> {
               (1, 12.5, 1.7),
               (2, 12.0, 1.65),
             ].indexed)
-              ActionChip(
+              Pressable(
+                scale: 0.94,
+                child: ActionChip(
                 label: Text(strings.presetName(presetIndex)),
                 onPressed: () => update(() {
                   doc.applyTheme(preset.$1);
                   doc.size = preset.$2;
                   doc.leading = preset.$3;
                 }),
+                ),
               ),
             for (final template in _templates)
-              ActionChip(
+              Pressable(
+                scale: 0.94,
+                child: ActionChip(
                 label: Text(template['name'] as String? ?? strings.template),
                 onPressed: () {
                   final map = template['doc'];
@@ -1942,6 +2420,7 @@ class _EditorScreenState extends State<EditorScreen> {
                     doc.orientation = design.orientation;
                   });
                 },
+                ),
               ),
           ]),
           const SizedBox(height: 8),
@@ -1972,7 +2451,7 @@ class _EditorScreenState extends State<EditorScreen> {
                 await widget.store.saveTemplate(name, doc);
                 await _loadDesignAssets();
                 update(() {});
-                _snack(strings.templateSaved);
+                showSuccessSnack(context, strings.templateSaved);
               }
             },
             icon: const Icon(Icons.bookmark_add_outlined),
@@ -2036,7 +2515,10 @@ class _EditorScreenState extends State<EditorScreen> {
             contentPadding: EdgeInsets.zero,
             title: Text(strings.includeCover),
             value: doc.cover,
-            onChanged: (v) => update(() => doc.cover = v),
+            onChanged: (v) {
+              HapticFeedback.selectionClick();
+              update(() => doc.cover = v);
+            },
           ),
           if (!doc.cover)
             Padding(
@@ -2173,13 +2655,19 @@ class _EditorScreenState extends State<EditorScreen> {
             contentPadding: EdgeInsets.zero,
             title: Text(strings.pageNumbers),
             value: doc.numbers,
-            onChanged: (v) => update(() => doc.numbers = v),
+            onChanged: (v) {
+              HapticFeedback.selectionClick();
+              update(() => doc.numbers = v);
+            },
           ),
           SwitchListTile(
             contentPadding: EdgeInsets.zero,
             title: Text(strings.dividerLines),
             value: doc.rule,
-            onChanged: (v) => update(() => doc.rule = v),
+            onChanged: (v) {
+              HapticFeedback.selectionClick();
+              update(() => doc.rule = v);
+            },
           ),
           _slider(strings.firstPageNumber, doc.start.toDouble(), 1, 100, '',
               (v) => update(() => doc.start = v.round())),
@@ -2251,23 +2739,14 @@ class _EditorScreenState extends State<EditorScreen> {
   Widget _slider(String label, double value, double min, double max,
       String unit, ValueChanged<double> onChanged,
       {bool enabled = true}) {
-    final display = value == value.roundToDouble()
-        ? '${value.round()}$unit'
-        : '${value.toStringAsFixed(2)}$unit';
-    return Padding(
-      padding: const EdgeInsets.symmetric(vertical: 8),
-      child: Row(children: [
-        Expanded(child: Text(label)),
-        Text(display),
-        SizedBox(
-          width: 170,
-          child: Slider(
-              value: value.clamp(min, max),
-              min: min,
-              max: max,
-              onChanged: enabled ? onChanged : null),
-        ),
-      ]),
+    return _FolioSlider(
+      label: label,
+      value: value,
+      min: min,
+      max: max,
+      unit: unit,
+      onChanged: onChanged,
+      enabled: enabled,
     );
   }
 
@@ -2314,9 +2793,12 @@ class _EditorScreenState extends State<EditorScreen> {
             runSpacing: 8,
             children: [
               for (final hex in swatches)
-                InkWell(
+                Pressable(
+                  scale: 0.88,
                   onTap: () => onChanged(hex),
-                  child: Container(
+                  child: AnimatedContainer(
+                    duration: const Duration(milliseconds: 240),
+                    curve: Curves.easeOutCubic,
                     width: 34,
                     height: 34,
                     decoration: BoxDecoration(
@@ -2352,6 +2834,84 @@ class _EditorScreenState extends State<EditorScreen> {
           ]),
         ],
       ),
+    );
+  }
+}
+
+/// Slider with thumb feedback: value label pops and the thumb grows
+/// while dragging; a soft haptic marks grab and release.
+class _FolioSlider extends StatefulWidget {
+  final String label;
+  final double value;
+  final double min;
+  final double max;
+  final String unit;
+  final ValueChanged<double> onChanged;
+  final bool enabled;
+  const _FolioSlider({
+    required this.label,
+    required this.value,
+    required this.min,
+    required this.max,
+    required this.unit,
+    required this.onChanged,
+    this.enabled = true,
+  });
+  @override
+  State<_FolioSlider> createState() => _FolioSliderState();
+}
+
+class _FolioSliderState extends State<_FolioSlider> {
+  bool _dragging = false;
+
+  @override
+  Widget build(BuildContext context) {
+    final value = widget.value;
+    final display = value == value.roundToDouble()
+        ? '${value.round()}${widget.unit}'
+        : '${value.toStringAsFixed(2)}${widget.unit}';
+    final theme = Theme.of(context);
+    return Padding(
+      padding: const EdgeInsets.symmetric(vertical: 8),
+      child: Row(children: [
+        Expanded(child: Text(widget.label)),
+        AnimatedScale(
+          scale: _dragging ? 1.18 : 1,
+          duration: const Duration(milliseconds: 180),
+          curve: Curves.easeOutCubic,
+          child: Text(display,
+              style: TextStyle(
+                  fontWeight:
+                      _dragging ? FontWeight.w800 : FontWeight.w500,
+                  color: _dragging ? folioOrange : null)),
+        ),
+        SizedBox(
+          width: 170,
+          child: SliderTheme(
+            data: theme.sliderTheme.copyWith(
+              thumbShape: RoundSliderThumbShape(
+                  enabledThumbRadius: _dragging ? 14 : 11),
+              overlayShape: const RoundSliderOverlayShape(
+                  overlayRadius: 22),
+            ),
+            child: Slider(
+              value: value.clamp(widget.min, widget.max),
+              min: widget.min,
+              max: widget.max,
+              onChangeStart: widget.enabled
+                  ? (_) {
+                      HapticFeedback.selectionClick();
+                      setState(() => _dragging = true);
+                    }
+                  : null,
+              onChangeEnd: widget.enabled
+                  ? (_) => setState(() => _dragging = false)
+                  : null,
+              onChanged: widget.enabled ? widget.onChanged : null,
+            ),
+          ),
+        ),
+      ]),
     );
   }
 }

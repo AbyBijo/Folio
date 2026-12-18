@@ -227,6 +227,14 @@ class FolioStrings {
   String get developerOfFolio => _s('developerOfFolio');
   String get website => _s('website');
   String get linkCopied => _s('linkCopied');
+  String get buyMeCoffee => _s('buyMeCoffee');
+  String get changingLanguage => _s('changingLanguage');
+  String get systemMode => _s('systemMode');
+  String get lightMode => _s('lightMode');
+  String get darkMode => _s('darkMode');
+  String get exportQuality => _s('exportQuality');
+  String get exportQualityHint => _s('exportQualityHint');
+  String qualityName(int dpi) => _s('quality$dpi');
   String get linkOpenFailed => _s('linkOpenFailed');
   String get skip => _s('skip');
   String get next => _s('next');
@@ -468,13 +476,25 @@ class FolioStrings {
     'saveTemplateHint': 'Save one from Design in any document',
     'about': 'About',
     'aboutVersion':
-        'Version 1.3.0 · {docs} documents · Offline\nFonts: Lora, DM Sans, Noto Malayalam (SIL OFL 1.1)',
+        'Version 1.3.5 · {docs} documents · Offline\nFonts: Lora, DM Sans, Noto Malayalam (SIL OFL 1.1)',
     'openSourceLicenses': 'Open-source licenses',
     'viewOnboarding': 'View introduction again',
     'aboutDeveloper': 'About Developer',
     'developerOfFolio': 'Developer of Folio',
     'website': 'Website',
     'linkCopied': 'Link copied',
+    'buyMeCoffee': 'Buy Me a Coffee',
+    'changingLanguage': 'Changing language',
+    'systemMode': 'System mode',
+    'lightMode': 'Light mode',
+    'darkMode': 'Dark mode',
+    'exportQuality': 'Export quality',
+    'exportQualityHint':
+        'Printable PDF and print resolution. Higher DPI means sharper pages, larger files and slower export.',
+    'quality150': 'Standard',
+    'quality200': 'High',
+    'quality300': 'Print',
+    'quality400': 'Maximum',
     'linkOpenFailed': 'Could not open the link',
     'skip': 'Skip',
     'next': 'Next',
@@ -727,13 +747,25 @@ class FolioStrings {
     'saveTemplateHint': 'ഏതെങ്കിലും രേഖയിലെ രൂപകൽപ്പനയിൽ നിന്ന് സംരക്ഷിക്കുക',
     'about': 'കുറിച്ച്',
     'aboutVersion':
-        'പതിപ്പ് 1.3.0 · {docs} രേഖകൾ · ഓഫ്‌ലൈൻ\nഫോണ്ടുകൾ: Lora, DM Sans, Noto Malayalam (SIL OFL 1.1)',
+        'പതിപ്പ് 1.3.5 · {docs} രേഖകൾ · ഓഫ്‌ലൈൻ\nഫോണ്ടുകൾ: Lora, DM Sans, Noto Malayalam (SIL OFL 1.1)',
     'openSourceLicenses': 'ഓപ്പൺ സോഴ്‌സ് അനുമതികൾ',
     'viewOnboarding': 'ആമുഖം വീണ്ടും കാണുക',
     'aboutDeveloper': 'ഡെവലപ്പറെക്കുറിച്ച്',
     'developerOfFolio': 'Folio-യുടെ ഡെവലപ്പർ',
     'website': 'വെബ്സൈറ്റ്',
     'linkCopied': 'കണ്ണി പകർത്തി',
+    'buyMeCoffee': 'Buy Me a Coffee',
+    'changingLanguage': 'ഭാഷ മാറ്റുന്നു',
+    'systemMode': 'സിസ്റ്റം മോഡ്',
+    'lightMode': 'പ്രകാശ മോഡ്',
+    'darkMode': 'ഇരുണ്ട മോഡ്',
+    'exportQuality': 'കയറ്റുമതി ഗുണനിലവാരം',
+    'exportQualityHint':
+        'അച്ചടിക്കാവുന്ന PDF-യുടെയും അച്ചടിയുടെയും റെസല്യൂഷൻ. DPI കൂടുന്തോറും പേജുകൾ വ്യക്തമാകും, ഫയൽ വലുതാകും, കയറ്റുമതി മന്ദഗതിയിലാകും.',
+    'quality150': 'സാധാരണ',
+    'quality200': 'ഉയർന്നത്',
+    'quality300': 'അച്ചടി',
+    'quality400': 'പരമാവധി',
     'linkOpenFailed': 'കണ്ണി തുറക്കാനായില്ല',
     'skip': 'ഒഴിവാക്കുക',
     'next': 'അടുത്തത്',

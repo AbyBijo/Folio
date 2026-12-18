@@ -149,13 +149,15 @@ pw.Widget _blockWidget(FolioDoc doc, Block block, _Fonts fonts) {
     case BlockKind.bullet:
       return pw.Padding(
         padding: pw.EdgeInsets.only(left: 18, bottom: doc.gap),
-        child: pw.Row(
-          crossAxisAlignment: pw.CrossAxisAlignment.start,
-          children: [
-            pw.Text('•  ', style: style.copyWith(color: accent)),
-            pw.Expanded(child: text),
-          ],
-        ),
+        child: block.continued
+            ? text
+            : pw.Row(
+                crossAxisAlignment: pw.CrossAxisAlignment.start,
+                children: [
+                  pw.Text('•  ', style: style.copyWith(color: accent)),
+                  pw.Expanded(child: text),
+                ],
+              ),
       );
     case BlockKind.heading1:
     case BlockKind.heading2:
@@ -332,7 +334,7 @@ Future<Uint8List> buildPdf(FolioDoc doc,
     creator: 'Folio PDF Studio',
   );
   final format = PdfPageFormat(doc.pageWidth, doc.pageHeight);
-  final pages = paginate(doc);
+  final pages = paginateMeasured(doc);
   final totalPages = pages.length + (doc.cover ? 1 : 0);
 
   var done = 0;
@@ -419,9 +421,12 @@ Future<Uint8List> buildPdf(FolioDoc doc,
 /// [onProgress] reports (pagesRendered, totalPages) after each page,
 /// so the UI can show "Rendering page X of Y" for large documents.
 Future<Uint8List> buildExactPdf(FolioDoc doc,
-    {void Function(int done, int total)? onProgress}) async {
+    {void Function(int done, int total)? onProgress, int dpi = 200}) async {
+  // Render scale from export quality; capped so a page bitmap stays
+  // within phone memory (pages render one at a time).
+  final pixelScale = (dpi / 72).clamp(1.0, 400 / 72);
   final photo = await decodePhoto(doc);
-  final pages = paginate(doc);
+  final pages = paginateMeasured(doc);
   final totalPages = pages.length + (doc.cover ? 1 : 0);
   final pdf = pw.Document(
     title: doc.title,
@@ -432,7 +437,8 @@ Future<Uint8List> buildExactPdf(FolioDoc doc,
   try {
     onProgress?.call(0, totalPages);
     for (var page = 0; page < totalPages; page++) {
-      final png = await renderPagePng(doc, page, totalPages, photo);
+      final png = await renderPagePng(doc, page, totalPages, photo,
+          pixelScale: pixelScale);
       final image = pw.MemoryImage(png);
       pdf.addPage(pw.Page(
         pageFormat: format,

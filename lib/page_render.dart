@@ -33,6 +33,174 @@ String photoDataUrl(String name, Uint8List bytes) {
   return 'data:$mime;base64,${base64Encode(bytes)}';
 }
 
+
+/// Shared page geometry: where body text may live. The footer zone
+/// (rule + footer text + margin) is reserved, so no line can ever
+/// sit on or below the footer divider.
+({double top, double bottom}) pageContentBounds(FolioDoc doc) {
+  final textWidth = doc.pageWidth - doc.margin * 2;
+  var top = doc.margin;
+  final header = substituteTemplate(doc.header, doc, doc.start, doc.start);
+  if (header.isNotEmpty) {
+    top += _measureText(doc, header, textWidth, doc.footSize);
+    if (doc.rule) top += 13;
+  }
+  final hasFooter = doc.footer.isNotEmpty || doc.numbers || doc.rule;
+  var bottom = doc.pageHeight - doc.margin;
+  if (hasFooter) {
+    final footerY = doc.pageHeight - doc.margin - doc.footSize * doc.leading;
+    bottom = (doc.rule ? footerY - 8 : footerY) - 10;
+  }
+  return (top: top, bottom: bottom);
+}
+
+TextStyle _docStyle(FolioDoc doc, double size,
+    {bool heading = false, bool bold = false, bool italic = false}) {
+  return TextStyle(
+    fontFamily: heading ? doc.headingFontFamily : doc.bodyFontFamily,
+    fontFamilyFallback: [doc.malayalamFamily],
+    fontSize: size,
+    height: doc.leading,
+    fontWeight: bold || heading ? FontWeight.w700 : FontWeight.w400,
+    fontStyle: italic ? FontStyle.italic : FontStyle.normal,
+  );
+}
+
+/// Real rendered height (points) of [text] at [width], measured with
+/// the document fonts and Malayalam fallback — same engine as paint.
+double _measureText(FolioDoc doc, String text, double width, double size,
+    {bool heading = false}) {
+  final painter = TextPainter(
+    text: TextSpan(children: [
+      for (final span in parseInline(text, doc.syntax))
+        TextSpan(
+          text: span.text,
+          style: _docStyle(doc, size,
+              heading: heading, bold: span.bold, italic: span.italic),
+        ),
+    ]),
+    textDirection: TextDirection.ltr,
+  )..layout(maxWidth: width);
+  final height = painter.height;
+  painter.dispose();
+  return height;
+}
+
+double _blockTextWidth(FolioDoc doc, Block block) {
+  final textWidth = doc.pageWidth - doc.margin * 2;
+  return switch (block.kind) {
+    BlockKind.quote => textWidth - 14,
+    BlockKind.bullet => textWidth - 18,
+    _ => textWidth,
+  };
+}
+
+/// Height a (possibly split) chunk occupies, including its spacing.
+/// Gap is charged only after the final chunk of a block.
+double _chunkHeight(FolioDoc doc, Block block,
+    {required bool isFirst, required bool isLast}) {
+  final heading =
+      block.kind == BlockKind.heading1 || block.kind == BlockKind.heading2;
+  var height = _measureText(doc, block.text, _blockTextWidth(doc, block),
+      blockFontSize(doc, block),
+      heading: heading);
+  if (block.kind == BlockKind.quote) {
+    height += (isFirst ? 6 : 0) + (isLast ? doc.gap + 6 : 0);
+  } else if (heading) {
+    height += (isFirst ? doc.gap + 8 : 0) + (isLast ? doc.gap + 4 : 0);
+  } else {
+    height += isLast ? doc.gap : 0;
+  }
+  return height;
+}
+
+String? _paginateCacheKey;
+List<List<Block>>? _paginateCache;
+
+/// Measured pagination: blocks are laid out with TextPainter and long
+/// blocks split by lines, so every line fits fully above the footer
+/// divider. Used by preview, printable PDF and searchable PDF alike.
+/// Cached — repainting a page never re-measures the document.
+List<List<Block>> paginateMeasured(FolioDoc doc) {
+  final key = [
+    doc.body, doc.syntax, doc.size, doc.leading, doc.gap, doc.scale,
+    doc.margin, doc.format, doc.orientation, doc.font, doc.heading,
+    doc.ml, doc.align, doc.header, doc.footer, doc.rule, doc.numbers,
+    doc.footSize, doc.title, doc.author, doc.start,
+  ].join('|');
+  if (key == _paginateCacheKey && _paginateCache != null) {
+    return _paginateCache!;
+  }
+  final bounds = pageContentBounds(doc);
+  final capacity = bounds.bottom - bounds.top;
+  final pages = <List<Block>>[];
+  var current = <Block>[];
+  var used = 0.0;
+
+  void newPage() {
+    pages.add(current);
+    current = <Block>[];
+    used = 0;
+  }
+
+  for (final block in parseBlocks(doc.body, doc.syntax)) {
+    if (block.kind == BlockKind.pageBreak) {
+      newPage();
+      continue;
+    }
+    var remaining = block.text;
+    var isFirst = true;
+    while (true) {
+      final whole = Block(block.kind, remaining, continued: !isFirst);
+      final wholeHeight =
+          _chunkHeight(doc, whole, isFirst: isFirst, isLast: true);
+      if (used + wholeHeight <= capacity || remaining.trim().isEmpty) {
+        current.add(whole);
+        used += wholeHeight;
+        break;
+      }
+      // Split by words: largest prefix whose lines fit the space left.
+      final available = capacity - used;
+      final words =
+          remaining.split(RegExp(r'\s+')).where((w) => w.isNotEmpty).toList();
+      var lo = 0;
+      var hi = words.length;
+      while (lo < hi) {
+        final mid = (lo + hi + 1) ~/ 2;
+        final chunk = Block(block.kind, words.sublist(0, mid).join(' '),
+            continued: !isFirst);
+        if (_chunkHeight(doc, chunk, isFirst: isFirst, isLast: false) <=
+            available) {
+          lo = mid;
+        } else {
+          hi = mid - 1;
+        }
+      }
+      if (lo == 0) {
+        if (current.isNotEmpty) {
+          newPage();
+          continue;
+        }
+        // A single line taller than a whole page: place it anyway
+        // (unavoidable with extreme font settings), never loop.
+        current.add(whole);
+        used += wholeHeight;
+        break;
+      }
+      final chunk = Block(block.kind, words.sublist(0, lo).join(' '),
+          continued: !isFirst);
+      current.add(chunk);
+      remaining = words.sublist(lo).join(' ');
+      isFirst = false;
+      newPage();
+    }
+  }
+  pages.add(current);
+  _paginateCacheKey = key;
+  _paginateCache = pages;
+  return pages;
+}
+
 /// Paints one document page exactly as previewed and exported.
 /// Coordinates are document points; [scale] maps points to canvas pixels.
 /// Flutter's text engine shapes Malayalam correctly here — this is the
@@ -224,7 +392,7 @@ class FolioPagePainter extends CustomPainter {
   }
 
   void _paintBody(Canvas canvas, double w, double h) {
-    final pages = paginate(doc);
+    final pages = paginateMeasured(doc);
     final index = doc.cover ? page - 1 : page;
     final blocks =
         index >= 0 && index < pages.length ? pages[index] : const <Block>[];
@@ -245,7 +413,7 @@ class FolioPagePainter extends CustomPainter {
           Paint()..color = docColor(doc.accent));
       y += 7;
     }
-    final bottomLimit = h - doc.margin - 30;
+    final bottomLimit = pageContentBounds(doc).bottom;
     canvas.save();
     canvas.clipRect(Rect.fromLTRB(0, 0, w * scale, bottomLimit * scale));
     for (final block in blocks) {
@@ -275,27 +443,31 @@ class FolioPagePainter extends CustomPainter {
     final size = blockFontSize(doc, block);
     switch (block.kind) {
       case BlockKind.quote:
+        final topPad = block.continued ? 0.0 : 6.0;
         final height = _paintText(
-            canvas, block.text, Offset(left + 14, y + 6), textWidth - 14,
+            canvas, block.text, Offset(left + 14, y + topPad), textWidth - 14,
             size: size);
         canvas.drawRect(
-            Rect.fromLTWH(left * scale, (y + 6) * scale, 2.5 * scale,
+            Rect.fromLTWH(left * scale, (y + topPad) * scale, 2.5 * scale,
                 height * scale),
             Paint()..color = docColor(doc.accent));
-        return y + 6 + height + doc.gap + 6;
+        return y + topPad + height + doc.gap + 6;
       case BlockKind.bullet:
-        _paintText(canvas, '•', Offset(left, y), 18,
-            size: size, align: TextAlign.left);
+        if (!block.continued) {
+          _paintText(canvas, '•', Offset(left, y), 18,
+              size: size, align: TextAlign.left);
+        }
         final height = _paintText(
             canvas, block.text, Offset(left + 18, y), textWidth - 18,
             size: size);
         return y + height + doc.gap;
       case BlockKind.heading1:
       case BlockKind.heading2:
+        final topPad = block.continued ? 0.0 : doc.gap + 8;
         final height = _paintText(
-            canvas, block.text, Offset(left, y + doc.gap + 8), textWidth,
+            canvas, block.text, Offset(left, y + topPad), textWidth,
             size: size, heading: heading);
-        return y + doc.gap + 8 + height + doc.gap + 4;
+        return y + topPad + height + doc.gap + 4;
       default:
         final height =
             _paintText(canvas, block.text, Offset(left, y), textWidth,
