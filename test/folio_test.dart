@@ -8,7 +8,11 @@ import 'package:folio/file_import.dart';
 import 'package:folio/main.dart';
 import 'package:folio/models.dart';
 import 'package:folio/page_render.dart';
+import 'package:folio/about.dart';
 import 'package:folio/pdf_editor.dart';
+import 'package:folio/settings.dart';
+import 'package:folio/tour.dart';
+import 'package:folio/writing.dart';
 import 'package:folio/text_utils.dart';
 import 'package:folio/ui_strings.dart';
 
@@ -275,6 +279,215 @@ void main() {
           'Changing language');
       expect(const FolioStrings('ml').changingLanguage, 'ഭാഷ മാറ്റുന്നു');
       expect(const FolioStrings('ml').qualityName(300), isNotEmpty);
+    });
+  });
+
+
+  group('1.4 writing engine', () {
+    test('find case and whole word', () {
+      expect(findMatches('Cat cat scatter', 'cat').length, 3);
+      expect(findMatches('Cat cat scatter', 'cat', caseSensitive: true).length, 2);
+      expect(findMatches('Cat cat scatter', 'cat', wholeWord: true).length, 2);
+      expect(findMatches('മലയാളം ഭാഷ മലയാളം', 'മലയാളം').length, 2);
+      expect(findMatches('abc', '').length, 0);
+    });
+
+    test('replace one, all, all except', () {
+      const text = 'a a a';
+      final matches = findMatches(text, 'a');
+      expect(applyFindOp(text, matches, FindOp.replace, 'b', only: 1).text,
+          'a b a');
+      final all = applyFindOp(text, matches, FindOp.replace, 'b');
+      expect(all.text, 'b b b');
+      expect(all.applied, 3);
+      final except =
+          applyFindOp(text, matches, FindOp.replace, 'b', skip: {0, 2});
+      expect(except.text, 'a b a');
+      expect(except.applied, 1);
+      expect(except.skipped, 2);
+    });
+
+    test('remove and add before/after', () {
+      const text = 'one two one';
+      final matches = findMatches(text, 'one');
+      expect(applyFindOp(text, matches, FindOp.remove, '').text, ' two ');
+      expect(applyFindOp(text, matches, FindOp.addBefore, 'X').text,
+          'Xone two Xone');
+      expect(applyFindOp(text, matches, FindOp.addAfter, 'X', skip: {1}).text,
+          'oneX two one');
+    });
+
+    test('wrap and unwrap selection', () {
+      final wrapped = wrapSelection('hello world', 6, 11, '**', '**');
+      expect(wrapped.text, 'hello **world**');
+      expect(wrapped.start, 8);
+      final unwrapped =
+          wrapSelection(wrapped.text, wrapped.start, wrapped.end, '**', '**');
+      expect(unwrapped.text, 'hello world');
+      final inserted = wrapSelection('hi ', 3, 3, '++', '++',
+          placeholder: 'word');
+      expect(inserted.text, 'hi ++word++');
+    });
+
+    test('line prefix toggle and alternatives', () {
+      expect(toggleLinePrefix('Title', 0, '# ').text, '# Title');
+      expect(toggleLinePrefix('# Title', 2, '# ').text, 'Title');
+      expect(
+          toggleLinePrefix('# Title', 2, '## ',
+                  alternatives: const ['# ', '### '])
+              .text,
+          '## Title');
+      expect(toggleLinePrefix('3. item', 0, '1. ').text, 'item');
+      expect(
+          toggleLinePrefix('@center Hi', 8, '@right ',
+                  alternatives: const ['@left ', '@center '])
+              .text,
+          '@right Hi');
+    });
+
+    test('chapters rename, reorder, new page', () {
+      const body = '# One\n\nFirst.\n\n# Two\n\nSecond.';
+      final chapters = chaptersOf(body);
+      expect(chapters.map((c) => c.title), ['One', 'Two']);
+      expect(renameChapter(body, chapters[1], 'Dos'), contains('# Dos'));
+      final moved = moveChapter(body, 1, -1);
+      expect(chaptersOf(moved).map((c) => c.title), ['Two', 'One']);
+      expect(moveChapter(body, 0, -1), body);
+      final paged = setChapterNewPage(body, chapters[1], true);
+      expect(paged, contains('---\n# Two'));
+      expect(chaptersOf(paged)[1].newPageBefore, isTrue);
+      final unpaged =
+          setChapterNewPage(paged, chaptersOf(paged)[1], false);
+      expect(unpaged.contains('---'), isFalse);
+    });
+
+    test('outline includes headings and chapter breaks', () {
+      final outline =
+          outlineEntries('# A\n\n## B\n\n***\n\n# C\n\n### D');
+      expect(outline.map((e) => e.title), ['A', 'B', 'C', 'C', 'D']);
+      expect(outline.map((e) => e.level), [1, 2, 0, 1, 3]);
+    });
+
+    test('chunk move, duplicate, delete, split, merge', () {
+      const text = 'First para.\n\nSecond para.\n\nThird para.';
+      expect(moveChunk(text, 0, 1).text,
+          'Second para.\n\nFirst para.\n\nThird para.');
+      expect(duplicateChunk(text, 0).text,
+          'First para.\n\nFirst para.\n\nSecond para.\n\nThird para.');
+      expect(deleteChunk(text, 14).text, 'First para.\n\nThird para.');
+      expect(splitChunk('Hello world', 5).text, 'Hello\n\nworld');
+      expect(mergeChunkWithNext(text, 0).text,
+          'First para.\nSecond para.\n\nThird para.');
+    });
+  });
+
+  group('1.4 markup', () {
+    test('new block kinds and alignment', () {
+      final blocks = parseBlocks(
+          '### Small\n\n1. First\n\n2) Second\n\n===\n\n***\n\n@center Middle',
+          true);
+      expect(blocks[0].kind, BlockKind.heading3);
+      expect(blocks[1].kind, BlockKind.numbered);
+      expect(blocks[1].number, 1);
+      expect(blocks[2].number, 2);
+      expect(blocks[3].kind, BlockKind.sectionBreak);
+      expect(blocks[4].kind, BlockKind.chapterBreak);
+      expect(blocks[5].align, 'Center');
+      expect(blocks[5].text, 'Middle');
+    });
+
+    test('section and chapter breaks start new pages', () {
+      final doc = FolioDoc.blank('b')
+        ..cover = false
+        ..body = 'One\n===\nTwo\n***\nThree';
+      expect(paginate(doc).length, 3);
+    });
+
+    test('inline underline strike highlight colour size nest', () {
+      final spans = parseInline(
+          'a ++u++ ~~s~~ ==h== {color:#0B6BCB|**blue**} {size:1.5|big}',
+          true);
+      expect(spans.map((s) => s.text).join(), 'a u s h blue big');
+      expect(spans.any((s) => s.underline), isTrue);
+      expect(spans.any((s) => s.strike), isTrue);
+      expect(spans.any((s) => s.highlight), isTrue);
+      final blue = spans.firstWhere((s) => s.text == 'blue');
+      expect(blue.bold, isTrue);
+      expect(blue.color, '#0B6BCB');
+      expect(spans.firstWhere((s) => s.text == 'big').sizeScale, 1.5);
+      expect(plainInline('++u++ ~~s~~', true), 'u s');
+      expect(parseInline('++raw++', false).single.text, '++raw++');
+    });
+
+    test('old documents still parse the same', () {
+      final blocks = parseBlocks(sampleBody, true);
+      expect(blocks.first.kind, BlockKind.heading1);
+      expect(blocks.any((b) => b.kind == BlockKind.pageBreak), isTrue);
+      expect(plainInline('**bold** *it*', true), 'bold it');
+    });
+  });
+
+  group('1.4 settings and strings', () {
+    test('settings round-trip and clamps', () {
+      final settings = FolioSettings(
+        accentHex: '#0B6BCB',
+        appFontScale: 1.15,
+        autosave: false,
+        defaultExport: 'txt',
+        largerText: true,
+        haptics: false,
+      );
+      final back = FolioSettings.fromMap(settings.toMap());
+      expect(back.accentHex, '#0B6BCB');
+      expect(back.autosave, isFalse);
+      expect(back.defaultExport, 'txt');
+      expect(back.haptics, isFalse);
+      expect(back.textScale, closeTo(1.15 * 1.18, 0.001));
+      final bad = FolioSettings.fromMap(
+          {'accentHex': 'nope', 'defaultExport': 'exe', 'appFontScale': 9});
+      expect(bad.accentHex, '#ED5325');
+      expect(bad.defaultExport, 'pdf');
+      expect(bad.appFontScale, 1.4);
+    });
+
+    test('new strings exist in Malayalam', () {
+      const ml = FolioStrings('ml');
+      expect(ml.findReplace, isNotEmpty);
+      expect(ml.chapters, isNotEmpty);
+      expect(ml.caughtUpTitle, isNotEmpty);
+      expect(ml.white, isNotEmpty);
+      expect(ml.tourTitle(0), isNotEmpty);
+      expect(ml.doneSkipped(3, 1), contains('3'));
+      expect(const FolioStrings('en').caughtUpTitle,
+          "You're all caught up");
+    });
+
+    testWidgets('about page shows logo and developer', (tester) async {
+      await tester.pumpWidget(const MaterialApp(
+        home: AboutScreen(lang: 'en', docCount: 2),
+      ));
+      expect(find.byType(FolioLogo), findsOneWidget);
+      await tester.scrollUntilVisible(find.text('Aby Bijo'), 120);
+      expect(find.text('Aby Bijo'), findsOneWidget);
+    });
+
+    testWidgets('caught up and theme choice render', (tester) async {
+      await tester.pumpWidget(MaterialApp(
+        home: CaughtUpScreen(
+            strings: const FolioStrings('en'), onDone: () {}),
+      ));
+      expect(find.text("You're all caught up"), findsOneWidget);
+      await tester.pumpWidget(MaterialApp(
+        home: ThemeChoiceScreen(
+          strings: const FolioStrings('en'),
+          mode: ThemeMode.system,
+          onChanged: (_) {},
+          onDone: () {},
+        ),
+      ));
+      expect(find.text('White'), findsOneWidget);
+      expect(find.text('Dark'), findsOneWidget);
+      expect(find.text('System'), findsOneWidget);
     });
   });
 
