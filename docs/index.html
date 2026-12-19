@@ -1,0 +1,275 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Folio — PDF Studio | Write beautifully. Publish as PDF.</title>
+<meta name="description" content="Folio is a quiet, offline PDF studio for Android. Write in English and Malayalam, design covers and pages, preview exactly, and export polished PDFs. No account, no cloud, no tracking.">
+<meta property="og:title" content="Folio — PDF Studio">
+<meta property="og:description" content="Write beautifully. Publish as PDF. English and Malayalam, fully offline.">
+<meta property="og:image" content="screenshots/preview.jpg">
+<link rel="icon" href="logo.png">
+<style>
+  * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+  :root {
+    --orange: #ED5325; --orange-dark: #C93F16; --ink: #1C1C1E;
+    --muted: #636366; --bg: #F7F3EC; --card: rgba(255,255,255,.72);
+    --line: rgba(28,28,30,.09);
+  }
+  html { scroll-behavior: smooth; }
+  body {
+    margin: 0; color: var(--ink); background: var(--bg);
+    font-family: -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+    line-height: 1.6; overflow-x: hidden;
+  }
+  body::before {
+    content: ""; position: fixed; inset: 0; z-index: -1; pointer-events: none;
+    background:
+      radial-gradient(560px 380px at 12% -6%, rgba(237,83,37,.20), transparent 65%),
+      radial-gradient(640px 420px at 96% 8%, rgba(237,83,37,.12), transparent 65%),
+      radial-gradient(700px 500px at 50% 112%, rgba(46,125,50,.10), transparent 65%);
+  }
+  a { color: var(--orange-dark); text-decoration: none; }
+  a:focus, button:focus { outline: none; }
+  a:focus-visible, button:focus-visible { border-color: #9A9AA0; box-shadow: 0 0 0 2px rgba(120,120,128,.35); }
+  .wrap { max-width: 1080px; margin: 0 auto; padding: 0 22px; }
+  header {
+    position: sticky; top: 0; z-index: 10;
+    backdrop-filter: blur(18px) saturate(1.4); -webkit-backdrop-filter: blur(18px) saturate(1.4);
+    background: rgba(247,243,236,.72); border-bottom: 1px solid var(--line);
+  }
+  .nav { display: flex; align-items: center; gap: 12px; padding: 12px 0; }
+  .nav img { width: 34px; height: 34px; }
+  .nav b { font-size: 19px; letter-spacing: -.01em; }
+  .nav nav { margin-left: auto; display: flex; gap: 20px; font-size: 15px; font-weight: 600; }
+  .nav nav a { color: var(--ink); }
+  .hero { text-align: center; padding: 72px 0 30px; }
+  .hero img.logo { width: 104px; height: 104px; }
+  .hero h1 { font-size: clamp(42px, 8vw, 72px); line-height: 1.05; margin: 18px 0 10px; letter-spacing: -.03em; }
+  .hero h1 .accent { color: var(--orange); }
+  .tagline { font-size: clamp(19px, 3.4vw, 26px); font-weight: 700; margin: 0 0 14px; }
+  .sub { max-width: 680px; margin: 0 auto 30px; color: var(--muted); font-size: 17.5px; }
+  .cta { display: flex; flex-wrap: wrap; gap: 12px; justify-content: center; }
+  .btn {
+    display: inline-block; padding: 14px 26px; border-radius: 999px; font-weight: 700;
+    font-size: 16px; border: 1px solid transparent; transition: transform .18s ease, box-shadow .18s ease;
+  }
+  .btn:active { transform: scale(.97); }
+  .btn-primary { background: var(--orange); color: #fff; box-shadow: 0 12px 28px rgba(237,83,37,.35); }
+  .btn-ghost { background: var(--card); color: var(--ink); border-color: var(--line); backdrop-filter: blur(12px); }
+  .note { color: var(--muted); font-size: 14px; margin-top: 14px; }
+  .shots {
+    display: flex; gap: 18px; overflow-x: auto; padding: 34px 22px 18px;
+    scroll-snap-type: x mandatory; scrollbar-width: none;
+  }
+  .shots::-webkit-scrollbar { display: none; }
+  .shot { flex: 0 0 auto; width: 218px; scroll-snap-align: center; text-align: center; }
+  .shot img {
+    width: 100%; border-radius: 26px; border: 1px solid var(--line);
+    box-shadow: 0 22px 44px rgba(28,28,30,.16); display: block;
+  }
+  .shot figcaption { color: var(--muted); font-size: 14px; font-weight: 600; margin-top: 10px; }
+  section { padding: 52px 0 8px; }
+  h2 { font-size: clamp(28px, 5vw, 40px); letter-spacing: -.02em; margin: 0 0 8px; text-align: center; }
+  .lead { text-align: center; color: var(--muted); max-width: 640px; margin: 0 auto 32px; font-size: 17px; }
+  .grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(290px, 1fr)); gap: 16px; }
+  .card {
+    background: var(--card); border: 1px solid var(--line); border-radius: 26px; padding: 24px;
+    backdrop-filter: blur(14px) saturate(1.3); -webkit-backdrop-filter: blur(14px) saturate(1.3);
+    box-shadow: 0 10px 30px rgba(28,28,30,.06);
+  }
+  .card h3 { margin: 0 0 8px; font-size: 19px; }
+  .card h3 .dot { color: var(--orange); }
+  .card p, .card li { color: #3A3A3C; font-size: 15.5px; }
+  .card ul { margin: 6px 0 0; padding-left: 19px; }
+  .card li { margin: 4px 0; }
+  .band {
+    margin: 56px 0 8px; padding: 42px 30px; text-align: center; border-radius: 32px; color: #FFF7F0;
+    background: linear-gradient(135deg, #2A1A12, #57240F 55%, var(--orange-dark));
+    box-shadow: 0 24px 50px rgba(120,45,15,.30);
+  }
+  .band h2 { color: #fff; }
+  .band p { max-width: 660px; margin: 0 auto; color: rgba(255,247,240,.88); font-size: 17px; }
+  .band .ml { font-size: 21px; font-weight: 700; color: #fff; margin-bottom: 10px; }
+  table { width: 100%; border-collapse: collapse; background: var(--card); border-radius: 22px; overflow: hidden;
+    border: 1px solid var(--line); backdrop-filter: blur(14px); font-size: 15.5px; }
+  th, td { text-align: left; padding: 14px 18px; border-bottom: 1px solid var(--line); vertical-align: top; }
+  tr:last-child td { border-bottom: 0; }
+  th { background: rgba(237,83,37,.08); }
+  .rec { color: var(--orange-dark); font-weight: 800; }
+  footer { text-align: center; padding: 60px 22px 44px; color: var(--muted); font-size: 15px; }
+  footer img { width: 52px; height: 52px; }
+  footer .links { display: flex; gap: 20px; justify-content: center; flex-wrap: wrap; margin: 14px 0; font-weight: 600; }
+  @media (max-width: 640px) {
+    .nav nav a:not(:last-child) { display: none; }
+    .hero { padding-top: 48px; }
+    th:nth-child(2), td:nth-child(2) { display: none; }
+  }
+  @media (prefers-reduced-motion: reduce) {
+    html { scroll-behavior: auto; } .btn { transition: none; }
+  }
+</style>
+</head>
+<body>
+
+<header>
+  <div class="wrap nav">
+    <img src="logo.png" alt="">
+    <b>Folio</b>
+    <nav>
+      <a href="#features">Features</a>
+      <a href="#malayalam">Malayalam</a>
+      <a href="#download">Download</a>
+      <a href="https://github.com/AbyBijo/Folio">GitHub</a>
+    </nav>
+  </div>
+</header>
+
+<main>
+  <div class="wrap hero">
+    <img class="logo" src="logo.png" alt="Folio logo">
+    <h1>Write beautifully.<br>Publish as <span class="accent">PDF</span>.</h1>
+    <p class="tagline">English and Malayalam, fully offline.</p>
+    <p class="sub">Folio is a quiet PDF studio for Android. Write a book, essay, notes
+      or journal, design its cover and pages, preview exactly how it will look —
+      then export a polished PDF. No account. No cloud. No tracking.
+      Your words stay on your phone.</p>
+    <div class="cta">
+      <a class="btn btn-primary" href="https://github.com/AbyBijo/Folio/releases/latest/download/Folio-phone-arm64.apk">Download for Android</a>
+      <a class="btn btn-ghost" href="https://github.com/AbyBijo/Folio/releases/latest">All downloads</a>
+    </div>
+    <p class="note">Free · arm64 APK, signed release · Android 7.0+</p>
+  </div>
+
+  <div class="shots" aria-label="Folio screenshots">
+    <figure class="shot"><img src="screenshots/library.jpg" alt="Library with documents"><figcaption>Library</figcaption></figure>
+    <figure class="shot"><img src="screenshots/write.jpg" alt="Writing a document"><figcaption>Write</figcaption></figure>
+    <figure class="shot"><img src="screenshots/text.jpg" alt="Text and formatting tools"><figcaption>Text tools</figcaption></figure>
+    <figure class="shot"><img src="screenshots/preview.jpg" alt="Previewing a book cover"><figcaption>Preview</figcaption></figure>
+    <figure class="shot"><img src="screenshots/design.jpg" alt="Design themes and fonts"><figcaption>Design</figcaption></figure>
+    <figure class="shot"><img src="screenshots/cover.jpg" alt="Cover editor"><figcaption>Cover</figcaption></figure>
+    <figure class="shot"><img src="screenshots/export.jpg" alt="Export menu"><figcaption>Export</figcaption></figure>
+    <figure class="shot"><img src="screenshots/pdf-editor.jpg" alt="Editing a PDF with draw tools"><figcaption>Edit PDF</figcaption></figure>
+    <figure class="shot"><img src="screenshots/settings.jpg" alt="Settings"><figcaption>Settings</figcaption></figure>
+    <figure class="shot"><img src="screenshots/about.jpg" alt="About Folio"><figcaption>About</figcaption></figure>
+  </div>
+
+  <section id="features">
+    <div class="wrap">
+      <h2>Everything a writer needs.<br>Nothing they don't.</h2>
+      <p class="lead">Familiar like the tools you already know, calm like a sheet of
+        good paper — in Folio's own glass-and-orange style.</p>
+      <div class="grid">
+        <div class="card">
+          <h3><span class="dot">●</span> Writing studio</h3>
+          <ul>
+            <li>Find &amp; replace, remove, add before/after — one, all, or all except the matches you skip</li>
+            <li>Chapters, outline, page/section/chapter breaks</li>
+            <li>Block tools, focus mode, typewriter scrolling</li>
+            <li>Autosave, undo, import from TXT, Markdown, DOCX and more</li>
+          </ul>
+        </div>
+        <div class="card">
+          <h3><span class="dot">●</span> Formatting &amp; design</h3>
+          <ul>
+            <li>Headings, lists, bold, italic, underline, highlight, colour, alignment</li>
+            <li>Markdown shortcuts for everything</li>
+            <li>Four editorial themes, custom fonts, templates</li>
+            <li>Cover editor with your own photo, headers, footers, page numbers</li>
+          </ul>
+        </div>
+        <div class="card">
+          <h3><span class="dot">●</span> PDF, done honestly</h3>
+          <ul>
+            <li>Printable PDF exactly as previewed, up to 400 DPI</li>
+            <li>Searchable PDF with real, selectable text</li>
+            <li>Print, TXT, template and backup export</li>
+            <li>Edit existing PDFs: pages, rotation, draw, highlight</li>
+          </ul>
+        </div>
+        <div class="card">
+          <h3><span class="dot">●</span> Private by design</h3>
+          <ul>
+            <li>Fully offline — no account, no ads, no analytics</li>
+            <li>Documents live only in private storage on your phone</li>
+            <li>No broad storage permission; Android's file picker only</li>
+            <li>Back up or restore everything whenever you like</li>
+          </ul>
+        </div>
+        <div class="card">
+          <h3><span class="dot">●</span> Made for everyone</h3>
+          <ul>
+            <li>System, Dark or White theme; accent colours</li>
+            <li>Larger text, high contrast, reduce motion, larger touch targets</li>
+            <li>A gentle first-launch tour — you're all caught up in a minute</li>
+            <li>Don't unnecessarily tap the logo 😈</li>
+          </ul>
+        </div>
+        <div class="card">
+          <h3><span class="dot">●</span> Honest limits</h3>
+          <p>No OCR, form filling, redaction, encryption or text search inside
+            existing PDFs — and Folio never pretends otherwise. Edited PDFs are
+            clearly labelled page images. What it does, it does properly.</p>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <div class="wrap">
+    <div class="band" id="malayalam">
+      <p class="ml">മലയാളം, ശരിയായ രൂപത്തിൽ.</p>
+      <h2>Malayalam that shapes exactly as previewed</h2>
+      <p>A full English/Malayalam interface, Noto Serif and Sans Malayalam with
+        correct conjunct shaping in Preview and in your PDF, and Malayalam titles
+        kept in exported filenames. Write in the language you think in.</p>
+    </div>
+  </div>
+
+  <section id="download">
+    <div class="wrap">
+      <h2>Download Folio</h2>
+      <p class="lead">One tap for most phones. Signed releases update over each
+        other and keep your documents.</p>
+      <table>
+        <tr><th>APK</th><th>Signing</th><th>Who it is for</th></tr>
+        <tr>
+          <td><a href="https://github.com/AbyBijo/Folio/releases/latest/download/Folio-phone-arm64.apk"><b>Folio-phone-arm64.apk</b></a></td>
+          <td>Release-signed</td>
+          <td><span class="rec">Recommended.</span> Smallest download; nearly every modern Android phone.</td>
+        </tr>
+        <tr>
+          <td><a href="https://github.com/AbyBijo/Folio/releases/latest/download/Folio-universal.apk">Folio-universal.apk</a></td>
+          <td>Release-signed</td>
+          <td>All CPU architectures, if the arm64 build will not install.</td>
+        </tr>
+        <tr>
+          <td><a href="https://github.com/AbyBijo/Folio/releases/latest/download/Folio-release-test.apk">Folio-release-test.apk</a></td>
+          <td>Debug-signed test</td>
+          <td>Release-mode testing only; cannot update over the signed builds.</td>
+        </tr>
+        <tr>
+          <td><a href="https://github.com/AbyBijo/Folio/releases/latest/download/Folio-dev.apk">Folio-dev.apk</a></td>
+          <td>Debug</td>
+          <td>Development build; installs beside the release app.</td>
+        </tr>
+      </table>
+      <p class="note" style="text-align:center">Checksums (<code>sha256sums.txt</code>) and source code are on the
+        <a href="https://github.com/AbyBijo/Folio/releases/latest">latest release page</a>.
+        Open the APK and allow installs when Android asks.</p>
+    </div>
+  </section>
+</main>
+
+<footer>
+  <img src="logo.png" alt="">
+  <div class="links">
+    <a href="https://abybijo.web.app">abybijo.web.app</a>
+    <a href="https://github.com/AbyBijo/Folio">GitHub</a>
+    <a href="https://www.buymeacoffee.com/AbyBijo">Buy Me a Coffee</a>
+  </div>
+  <p>Folio — PDF Studio, built by <b>Aby Bijo</b>.<br>
+  Write beautifully. Publish as PDF.</p>
+</footer>
+
+</body>
+</html>
