@@ -80,3 +80,34 @@ Cover sheet half-height snap over preview; Settings export quality
 150/200/300/400 DPI applied to printable PDF, print and Edit-PDF
 export, capped for phone memory.
 Micro-interactions + theme blur overlay added in 1.3.5 (press-scale, star pop, slide-out trash/restore, capsule selectors, slider feedback, success check, page-turn slide, thumbnail fade; reduced-motion aware). Release R8 minify + shrinkResources enabled; fonts ~0.8 MB total, reference HTML not bundled; universal-APK bulk is multi-ABI Flutter engine, addressed by CI split-per-ABI arm64 release build.
+
+**1.4.0:** Writing studio in the Text sheet (Insert/Format/Tools):
+H1–H3, quote, bullet/numbered lists, page (`---`) / section (`===`) /
+chapter (`***`) breaks with ornaments opening the new page,
+per-block alignment (`@left/@center/@right ` prefix), underline
+(`++…++`), strikethrough (`~~…~~`), highlight (`==…==`), inline
+colour (`{color:#RRGGBB|…}`) and size (`{size:1.25|…}`), nested
+inline parsing; all render in Preview + printable PDF, and in
+searchable PDF (one decoration only there: underline wins over
+strikethrough when both are set — exact-look PDF shows both).
+Find & replace/remove/add-before/add-after (one/all/all-except,
+case/whole-word, in-editor highlight, one undo per bulk action),
+chapters (jump/rename/reorder/new-page), outline, block tools,
+focus mode, typewriter scrolling; undo coalescing + hash pagination
+cache for large documents. Preview jump-to-page; save status under
+the title; blur overlay is two small lines, no icon, no underline.
+First launch: onboarding → spotlight tour on real Library options →
+"You’re all caught up" → System/Dark/White theme choice, replayable
+in Settings. Settings grouped Appearance/Writing/Export/
+Accessibility/Utility with persisted, working controls only
+(accent, app text size, reduce blur; default template, autosave +
+delay, focus/typewriter/Markdown defaults; DPI, default export,
+default page size/margin, filename pattern; larger text, high
+contrast, reduce motion/transparency, touch targets, haptics;
+storage, clear cache — temp files only, never documents — whole-
+library backup/restore as copies, replay tour/onboarding). About
+page with centred logo, features, version and About Developer;
+6+ logo taps open a pulsing-logo easter egg with radial rings.
+Not faked list unchanged: PDF text search/forms/OCR/redaction/
+encryption/true text replacement remain absent; edited-PDF export
+is labelled page images; searchable Malayalam may not shape.
