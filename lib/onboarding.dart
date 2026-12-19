@@ -1,7 +1,7 @@
 import 'package:flutter/material.dart';
 
 import 'glass.dart' show Pressable;
-import 'main.dart' show FolioLogo, folioOrange;
+import 'main.dart' show FolioLogo, folioAccent;
 import 'ui_strings.dart';
 
 /// First-run introduction: three calm pages, lightweight
@@ -90,11 +90,11 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
                                   height: 96,
                                   decoration: BoxDecoration(
                                     color:
-                                        folioOrange.withValues(alpha: 0.12),
+                                        folioAccent.withValues(alpha: 0.12),
                                     borderRadius: BorderRadius.circular(28),
                                   ),
                                   child: Icon(_icons[i],
-                                      size: 46, color: folioOrange),
+                                      size: 46, color: folioAccent),
                                 ),
                         ),
                         const SizedBox(height: 36),
@@ -128,7 +128,7 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
                     height: 8,
                     decoration: BoxDecoration(
                       color: i == _page
-                          ? folioOrange
+                          ? folioAccent
                           : Colors.grey.withValues(alpha: 0.35),
                       borderRadius: BorderRadius.circular(99),
                     ),
@@ -145,7 +145,7 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
                   child: FilledButton(
                   onPressed: _next,
                   style: FilledButton.styleFrom(
-                    backgroundColor: folioOrange,
+                    backgroundColor: folioAccent,
                     shape: RoundedRectangleBorder(
                         borderRadius: BorderRadius.circular(99)),
                   ),

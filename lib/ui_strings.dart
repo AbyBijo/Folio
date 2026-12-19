@@ -261,6 +261,121 @@ class FolioStrings {
   String get highlight => _s('highlight');
   String get clear => _s('clear');
 
+
+  // 1.4.0 writing studio
+  String get insert => _s('insert');
+  String get format => _s('format');
+  String get tools => _s('tools');
+  String get heading1 => _s('heading1');
+  String get heading2 => _s('heading2');
+  String get heading3 => _s('heading3');
+  String get underline => _s('underline');
+  String get strikethrough => _s('strikethrough');
+  String get quote => _s('quote');
+  String get bulletList => _s('bulletList');
+  String get numberedList => _s('numberedList');
+  String get textColour => _s('textColour');
+  String get sizeSmall => _s('sizeSmall');
+  String get sizeNormal => _s('sizeNormal');
+  String get sizeLarge => _s('sizeLarge');
+  String get sizeExtraLarge => _s('sizeExtraLarge');
+  String get pageBreak => _s('pageBreak');
+  String get sectionBreak => _s('sectionBreak');
+  String get chapterBreak => _s('chapterBreak');
+  String get findReplace => _s('findReplace');
+  String get find => _s('find');
+  String get replaceWith => _s('replaceWith');
+  String get addText => _s('addText');
+  String get matchCase => _s('matchCase');
+  String get wholeWord => _s('wholeWord');
+  String get previous => _s('previous');
+  String get addBefore => _s('addBefore');
+  String get addAfter => _s('addAfter');
+  String get one => _s('one');
+  String get allExcept => _s('allExcept');
+  String matchesCount(int n) => _f('matchesCount', {'n': n});
+  String matchOf(int x, int y) => _f('matchOf', {'x': x, 'y': y});
+  String get noMatches => _s('noMatches');
+  String get skipThis => _s('skipThis');
+  String doneSkipped(int n, int skipped) =>
+      _f('doneSkipped', {'n': n, 'skipped': skipped});
+  String get chapters => _s('chapters');
+  String get outline => _s('outline');
+  String get chunks => _s('chunks');
+  String get chapter => _s('chapter');
+  String get untitledChapter => _s('untitledChapter');
+  String get renameChapter => _s('renameChapter');
+  String get chapterTitle => _s('chapterTitle');
+  String get moveUp => _s('moveUp');
+  String get moveDown => _s('moveDown');
+  String get chapterNewPage => _s('chapterNewPage');
+  String get chaptersEmpty => _s('chaptersEmpty');
+  String get outlineEmpty => _s('outlineEmpty');
+  String get duplicateBlock => _s('duplicateBlock');
+  String get deleteBlock => _s('deleteBlock');
+  String get splitHere => _s('splitHere');
+  String get mergeNext => _s('mergeNext');
+  String get goToPage => _s('goToPage');
+  String get go => _s('go');
+  String get focusMode => _s('focusMode');
+  String get typewriter => _s('typewriter');
+  String get exitFocus => _s('exitFocus');
+  String get saveNow => _s('saveNow');
+  // 1.4.0 first launch
+  String get white => _s('white');
+  String get caughtUpTitle => _s('caughtUpTitle');
+  String get caughtUpBody => _s('caughtUpBody');
+  String get continueText => _s('continueText');
+  String get chooseTheme => _s('chooseTheme');
+  String get chooseThemeBody => _s('chooseThemeBody');
+  String get appearanceUpdated => _s('appearanceUpdated');
+  String tourTitle(int i) => _s('tourTitle$i');
+  String tourBody(int i) => _s('tourBody$i');
+  // 1.4.0 settings
+  String get writing => _s('writing');
+  String get accessibility => _s('accessibility');
+  String get utility => _s('utility');
+  String get accentColour => _s('accentColour');
+  String get appTextSize => _s('appTextSize');
+  String get reduceBlur => _s('reduceBlur');
+  String get defaultTemplate => _s('defaultTemplate');
+  String get none => _s('none');
+  String get autosave => _s('autosave');
+  String get autosaveInterval => _s('autosaveInterval');
+  String get focusDefault => _s('focusDefault');
+  String get typewriterDefault => _s('typewriterDefault');
+  String get markdownDefault => _s('markdownDefault');
+  String get defaultExport => _s('defaultExport');
+  String get printablePdf => _s('printablePdf');
+  String get searchablePdf => _s('searchablePdf');
+  String get defaultPageSize => _s('defaultPageSize');
+  String get defaultMargin => _s('defaultMargin');
+  String get filenamePattern => _s('filenamePattern');
+  String get filenameTitle => _s('filenameTitle');
+  String get filenameTitleFolio => _s('filenameTitleFolio');
+  String get filenameDateTitle => _s('filenameDateTitle');
+  String get largerText => _s('largerText');
+  String get highContrast => _s('highContrast');
+  String get reduceMotion => _s('reduceMotion');
+  String get reduceTransparency => _s('reduceTransparency');
+  String get largeTouchTargets => _s('largeTouchTargets');
+  String get haptics => _s('haptics');
+  String get storage => _s('storage');
+  String storageUsed(String size) => _f('storageUsed', {'size': size});
+  String get clearCache => _s('clearCache');
+  String cacheCleared(String size) => _f('cacheCleared', {'size': size});
+  String get backupAll => _s('backupAll');
+  String get restoreAll => _s('restoreAll');
+  String restoreAllBody(int n) => _f('restoreAllBody', {'n': n});
+  String restoredAll(int n) => _f('restoredAll', {'n': n});
+  String get notLibraryBackup => _s('notLibraryBackup');
+  String get replayTour => _s('replayTour');
+  // 1.4.0 about
+  String get features => _s('features');
+  String get aboutAppBody => _s('aboutAppBody');
+  String featureLine(int i) => _s('feature$i');
+  String versionLabel(String v) => _f('versionLabel', {'v': v});
+
   static const Map<String, String> _en = {
     'library': 'Library',
     'search': 'Search documents',
@@ -476,7 +591,7 @@ class FolioStrings {
     'saveTemplateHint': 'Save one from Design in any document',
     'about': 'About',
     'aboutVersion':
-        'Version 1.3.5 · {docs} documents · Offline\nFonts: Lora, DM Sans, Noto Malayalam (SIL OFL 1.1)',
+        'Version 1.4.0 · {docs} documents · Offline\nFonts: Lora, DM Sans, Noto Malayalam (SIL OFL 1.1)',
     'openSourceLicenses': 'Open-source licenses',
     'viewOnboarding': 'View introduction again',
     'aboutDeveloper': 'About Developer',
@@ -528,6 +643,128 @@ class FolioStrings {
     'draw': 'Draw',
     'highlight': 'Highlight',
     'clear': 'Clear',
+    'insert': 'Insert',
+    'format': 'Format',
+    'tools': 'Tools',
+    'heading1': 'Heading 1',
+    'heading2': 'Heading 2',
+    'heading3': 'Heading 3',
+    'underline': 'Underline',
+    'strikethrough': 'Strikethrough',
+    'quote': 'Quote',
+    'bulletList': 'Bullet list',
+    'numberedList': 'Numbered list',
+    'textColour': 'Text colour',
+    'sizeSmall': 'Small',
+    'sizeNormal': 'Normal',
+    'sizeLarge': 'Large',
+    'sizeExtraLarge': 'Extra large',
+    'pageBreak': 'Page break',
+    'sectionBreak': 'Section break',
+    'chapterBreak': 'Chapter break',
+    'findReplace': 'Find & replace',
+    'find': 'Find',
+    'replaceWith': 'Replace with',
+    'addText': 'Text to add',
+    'matchCase': 'Match case',
+    'wholeWord': 'Whole word',
+    'previous': 'Previous',
+    'addBefore': 'Add before',
+    'addAfter': 'Add after',
+    'one': 'One',
+    'allExcept': 'All except',
+    'matchesCount': '{n} matches',
+    'matchOf': '{x} of {y}',
+    'noMatches': 'No matches',
+    'skipThis': 'Skip this one',
+    'doneSkipped': 'Done: {n} · Skipped: {skipped}',
+    'chapters': 'Chapters',
+    'outline': 'Outline',
+    'chunks': 'Block',
+    'chapter': 'Chapter',
+    'untitledChapter': 'Untitled chapter',
+    'renameChapter': 'Rename chapter',
+    'chapterTitle': 'Chapter title',
+    'moveUp': 'Move up',
+    'moveDown': 'Move down',
+    'chapterNewPage': 'Start on new page',
+    'chaptersEmpty': 'Add a Heading 1 to start a chapter',
+    'outlineEmpty': 'Headings will appear here',
+    'duplicateBlock': 'Duplicate block',
+    'deleteBlock': 'Delete block',
+    'splitHere': 'Split here',
+    'mergeNext': 'Merge with next',
+    'goToPage': 'Go to page',
+    'go': 'Go',
+    'focusMode': 'Focus mode',
+    'typewriter': 'Typewriter scrolling',
+    'exitFocus': 'Exit focus',
+    'saveNow': 'Save now',
+    'white': 'White',
+    'caughtUpTitle': "You're all caught up",
+    'caughtUpBody': 'Everything is ready. Your words, your pages, your book.',
+    'continueText': 'Continue',
+    'chooseTheme': 'Choose your theme',
+    'chooseThemeBody': 'You can change this anytime in Settings.',
+    'appearanceUpdated': 'Appearance updated',
+    'tourTitle0': 'New document',
+    'tourBody0': 'Start a fresh page here.',
+    'tourTitle1': 'Import',
+    'tourBody1': 'Bring in text, Markdown, DOCX or a backup.',
+    'tourTitle2': 'Open PDF',
+    'tourBody2': 'Reorder, rotate and annotate any PDF.',
+    'tourTitle3': 'Settings',
+    'tourBody3': 'Theme, language, export and accessibility.',
+    'tourTitle4': 'Search & filters',
+    'tourBody4': 'Find documents, favourites, folders and trash.',
+    'writing': 'Writing',
+    'accessibility': 'Accessibility',
+    'utility': 'Utility',
+    'accentColour': 'Accent colour',
+    'appTextSize': 'App text size',
+    'reduceBlur': 'Reduce blur',
+    'defaultTemplate': 'Default template',
+    'none': 'None',
+    'autosave': 'Autosave',
+    'autosaveInterval': 'Autosave delay',
+    'focusDefault': 'Focus mode by default',
+    'typewriterDefault': 'Typewriter scrolling by default',
+    'markdownDefault': 'Markdown shortcuts by default',
+    'defaultExport': 'Default export',
+    'printablePdf': 'Printable PDF',
+    'searchablePdf': 'Searchable PDF',
+    'defaultPageSize': 'Default page size',
+    'defaultMargin': 'Default margin',
+    'filenamePattern': 'Export filename',
+    'filenameTitle': 'Title',
+    'filenameTitleFolio': 'Title - Folio',
+    'filenameDateTitle': 'Date + Title',
+    'largerText': 'Larger text',
+    'highContrast': 'High contrast',
+    'reduceMotion': 'Reduce motion',
+    'reduceTransparency': 'Reduce transparency',
+    'largeTouchTargets': 'Larger touch targets',
+    'haptics': 'Haptics',
+    'storage': 'Storage',
+    'storageUsed': '{size} used on this phone',
+    'clearCache': 'Clear cache',
+    'cacheCleared': 'Cache cleared · {size} freed',
+    'backupAll': 'Back up everything',
+    'restoreAll': 'Restore everything',
+    'restoreAllBody':
+        '{n} document(s) will be added as copies. Nothing you have now is overwritten.',
+    'restoredAll': 'Restored {n} document(s)',
+    'notLibraryBackup': 'That is not a Folio library backup',
+    'replayTour': 'Replay tour',
+    'features': 'Features',
+    'aboutAppBody':
+        'Folio is a quiet PDF studio for writers — English and Malayalam, fully offline, no account. Your documents never leave your phone unless you share them.',
+    'feature0': 'Write with find & replace, chapters and outline',
+    'feature1': 'Design covers, themes, fonts and page layout',
+    'feature2': 'Malayalam that shapes exactly as previewed',
+    'feature3': 'Printable and searchable PDF, print, TXT, backup',
+    'feature4': 'Edit PDFs: pages, rotation, annotations',
+    'versionLabel': 'Version {v}',
   };
 
   static const Map<String, String> _ml = {
@@ -747,7 +984,7 @@ class FolioStrings {
     'saveTemplateHint': 'ഏതെങ്കിലും രേഖയിലെ രൂപകൽപ്പനയിൽ നിന്ന് സംരക്ഷിക്കുക',
     'about': 'കുറിച്ച്',
     'aboutVersion':
-        'പതിപ്പ് 1.3.5 · {docs} രേഖകൾ · ഓഫ്‌ലൈൻ\nഫോണ്ടുകൾ: Lora, DM Sans, Noto Malayalam (SIL OFL 1.1)',
+        'പതിപ്പ് 1.4.0 · {docs} രേഖകൾ · ഓഫ്‌ലൈൻ\nഫോണ്ടുകൾ: Lora, DM Sans, Noto Malayalam (SIL OFL 1.1)',
     'openSourceLicenses': 'ഓപ്പൺ സോഴ്‌സ് അനുമതികൾ',
     'viewOnboarding': 'ആമുഖം വീണ്ടും കാണുക',
     'aboutDeveloper': 'ഡെവലപ്പറെക്കുറിച്ച്',
@@ -799,5 +1036,127 @@ class FolioStrings {
     'draw': 'വരയ്ക്കുക',
     'highlight': 'പ്രധാനമാക്കുക',
     'clear': 'മായ്ക്കുക',
+    'insert': 'ചേർക്കുക',
+    'format': 'രൂപപ്പെടുത്തുക',
+    'tools': 'ഉപകരണങ്ങൾ',
+    'heading1': 'തലക്കെട്ട് 1',
+    'heading2': 'തലക്കെട്ട് 2',
+    'heading3': 'തലക്കെട്ട് 3',
+    'underline': 'അടിവര',
+    'strikethrough': 'വെട്ടിവര',
+    'quote': 'ഉദ്ധരണി',
+    'bulletList': 'ബുള്ളറ്റ് പട്ടിക',
+    'numberedList': 'അക്കപ്പട്ടിക',
+    'textColour': 'വാചക നിറം',
+    'sizeSmall': 'ചെറുത്',
+    'sizeNormal': 'സാധാരണം',
+    'sizeLarge': 'വലുത്',
+    'sizeExtraLarge': 'അതിവലുത്',
+    'pageBreak': 'പേജ് വിഭജനം',
+    'sectionBreak': 'വിഭാഗ വിഭജനം',
+    'chapterBreak': 'അധ്യായ വിഭജനം',
+    'findReplace': 'കണ്ടെത്തി പകരം വയ്ക്കുക',
+    'find': 'കണ്ടെത്തുക',
+    'replaceWith': 'പകരം വയ്ക്കേണ്ടത്',
+    'addText': 'ചേർക്കേണ്ട വാചകം',
+    'matchCase': 'അക്ഷരരൂപം പൊരുത്തപ്പെടുത്തുക',
+    'wholeWord': 'മുഴുവൻ വാക്ക്',
+    'previous': 'മുമ്പത്തേത്',
+    'addBefore': 'മുമ്പിൽ ചേർക്കുക',
+    'addAfter': 'ശേഷം ചേർക്കുക',
+    'one': 'ഒന്ന്',
+    'allExcept': 'ഒഴികെ എല്ലാം',
+    'matchesCount': '{n} പൊരുത്തങ്ങൾ',
+    'matchOf': '{y}-ൽ {x}',
+    'noMatches': 'പൊരുത്തങ്ങളില്ല',
+    'skipThis': 'ഇത് ഒഴിവാക്കുക',
+    'doneSkipped': 'ചെയ്തു: {n} · ഒഴിവാക്കി: {skipped}',
+    'chapters': 'അധ്യായങ്ങൾ',
+    'outline': 'രൂപരേഖ',
+    'chunks': 'ഖണ്ഡം',
+    'chapter': 'അധ്യായം',
+    'untitledChapter': 'തലക്കെട്ടില്ലാത്ത അധ്യായം',
+    'renameChapter': 'അധ്യായത്തിന്റെ പേര് മാറ്റുക',
+    'chapterTitle': 'അധ്യായ തലക്കെട്ട്',
+    'moveUp': 'മുകളിലേക്ക് മാറ്റുക',
+    'moveDown': 'താഴേക്ക് മാറ്റുക',
+    'chapterNewPage': 'പുതിയ പേജിൽ തുടങ്ങുക',
+    'chaptersEmpty': 'അധ്യായം തുടങ്ങാൻ തലക്കെട്ട് 1 ചേർക്കുക',
+    'outlineEmpty': 'തലക്കെട്ടുകൾ ഇവിടെ കാണും',
+    'duplicateBlock': 'ഖണ്ഡം പകർത്തുക',
+    'deleteBlock': 'ഖണ്ഡം ഇല്ലാതാക്കുക',
+    'splitHere': 'ഇവിടെ വിഭജിക്കുക',
+    'mergeNext': 'അടുത്തതുമായി ചേർക്കുക',
+    'goToPage': 'പേജിലേക്ക് പോകുക',
+    'go': 'പോകുക',
+    'focusMode': 'ശ്രദ്ധാ രീതി',
+    'typewriter': 'ടൈപ്പ്റൈറ്റർ സ്ക്രോൾ',
+    'exitFocus': 'ശ്രദ്ധാ രീതി അവസാനിപ്പിക്കുക',
+    'saveNow': 'ഇപ്പോൾ സംരക്ഷിക്കുക',
+    'white': 'വെള്ള',
+    'caughtUpTitle': 'എല്ലാം തയ്യാറാണ്',
+    'caughtUpBody': 'എല്ലാം ഒരുങ്ങി. നിങ്ങളുടെ വാക്കുകൾ, നിങ്ങളുടെ പേജുകൾ, നിങ്ങളുടെ പുസ്തകം.',
+    'continueText': 'തുടരുക',
+    'chooseTheme': 'നിങ്ങളുടെ പ്രമേയം തിരഞ്ഞെടുക്കുക',
+    'chooseThemeBody': 'ക്രമീകരണങ്ങളിൽ എപ്പോൾ വേണമെങ്കിലും ഇത് മാറ്റാം.',
+    'appearanceUpdated': 'രൂപഭാവം മാറ്റി',
+    'tourTitle0': 'പുതിയ രേഖ',
+    'tourBody0': 'ഇവിടെ പുതിയ പേജ് തുടങ്ങുക.',
+    'tourTitle1': 'ഇറക്കുമതി ചെയ്യുക',
+    'tourBody1': 'വാചകം, Markdown, DOCX അല്ലെങ്കിൽ ബാക്കപ്പ് കൊണ്ടുവരിക.',
+    'tourTitle2': 'PDF തുറക്കുക',
+    'tourBody2': 'ഏത് PDF-യുടെയും പേജുകൾ മാറ്റുകയും കുറിപ്പുകൾ ചേർക്കുകയും ചെയ്യുക.',
+    'tourTitle3': 'ക്രമീകരണങ്ങൾ',
+    'tourBody3': 'പ്രമേയം, ഭാഷ, കയറ്റുമതി, പ്രവേശനക്ഷമത.',
+    'tourTitle4': 'തിരയലും ഫിൽട്ടറുകളും',
+    'tourBody4': 'രേഖകൾ, പ്രിയപ്പെട്ടവ, ഫോൾഡറുകൾ, ചവറ്റുകുട്ട എന്നിവ കണ്ടെത്തുക.',
+    'writing': 'എഴുത്ത്',
+    'accessibility': 'പ്രവേശനക്ഷമത',
+    'utility': 'ഉപയോഗം',
+    'accentColour': 'പ്രധാന നിറം',
+    'appTextSize': 'ആപ്പ് വാചക വലുപ്പം',
+    'reduceBlur': 'മങ്ങൽ കുറയ്ക്കുക',
+    'defaultTemplate': 'സ്ഥിര മാതൃക',
+    'none': 'ഒന്നുമില്ല',
+    'autosave': 'സ്വയം സംരക്ഷണം',
+    'autosaveInterval': 'സ്വയം സംരക്ഷണ കാലതാമസം',
+    'focusDefault': 'സ്ഥിരമായി ശ്രദ്ധാ രീതി',
+    'typewriterDefault': 'സ്ഥിരമായി ടൈപ്പ്റൈറ്റർ സ്ക്രോൾ',
+    'markdownDefault': 'സ്ഥിരമായി Markdown കുറുക്കുവഴികൾ',
+    'defaultExport': 'സ്ഥിര കയറ്റുമതി',
+    'printablePdf': 'അച്ചടിക്കാവുന്ന PDF',
+    'searchablePdf': 'തിരയാവുന്ന PDF',
+    'defaultPageSize': 'സ്ഥിര പേജ് വലുപ്പം',
+    'defaultMargin': 'സ്ഥിര അരിക്',
+    'filenamePattern': 'കയറ്റുമതി ഫയൽപ്പേര്',
+    'filenameTitle': 'തലക്കെട്ട്',
+    'filenameTitleFolio': 'തലക്കെട്ട് - Folio',
+    'filenameDateTitle': 'തീയതി + തലക്കെട്ട്',
+    'largerText': 'വലിയ വാചകം',
+    'highContrast': 'ഉയർന്ന വ്യത്യാസം',
+    'reduceMotion': 'ചലനം കുറയ്ക്കുക',
+    'reduceTransparency': 'സുതാര്യത കുറയ്ക്കുക',
+    'largeTouchTargets': 'വലിയ സ്പർശ ലക്ഷ്യങ്ങൾ',
+    'haptics': 'സ്പർശ പ്രതികരണം',
+    'storage': 'സംഭരണം',
+    'storageUsed': 'ഈ ഫോണിൽ {size} ഉപയോഗിച്ചു',
+    'clearCache': 'കാഷെ മായ്ക്കുക',
+    'cacheCleared': 'കാഷെ മായ്ച്ചു · {size} ഒഴിവായി',
+    'backupAll': 'എല്ലാം ബാക്കപ്പ് ചെയ്യുക',
+    'restoreAll': 'എല്ലാം പുനഃസ്ഥാപിക്കുക',
+    'restoreAllBody':
+        '{n} രേഖ(കൾ) പകർപ്പുകളായി ചേർക്കും. നിലവിലുള്ളതൊന്നും മാറ്റിയെഴുതില്ല.',
+    'restoredAll': '{n} രേഖ(കൾ) പുനഃസ്ഥാപിച്ചു',
+    'notLibraryBackup': 'അത് Folio ലൈബ്രറി ബാക്കപ്പല്ല',
+    'replayTour': 'പര്യടനം വീണ്ടും കാണുക',
+    'features': 'സവിശേഷതകൾ',
+    'aboutAppBody':
+        'എഴുത്തുകാർക്കുള്ള ശാന്തമായ PDF സ്റ്റുഡിയോയാണ് Folio — ഇംഗ്ലീഷും മലയാളവും, പൂർണ്ണമായും ഓഫ്‌ലൈൻ, അക്കൗണ്ട് വേണ്ട. നിങ്ങൾ പങ്കിടാത്തിടത്തോളം നിങ്ങളുടെ രേഖകൾ ഫോൺ വിട്ടുപോകില്ല.',
+    'feature0': 'കണ്ടെത്തി പകരം വയ്ക്കൽ, അധ്യായങ്ങൾ, രൂപരേഖ എന്നിവയോടെ എഴുതുക',
+    'feature1': 'കവറുകൾ, പ്രമേയങ്ങൾ, ഫോണ്ടുകൾ, പേജ് വിന്യാസം എന്നിവ രൂപകൽപ്പന ചെയ്യുക',
+    'feature2': 'മുൻകാഴ്ചയിലേതുപോലെ തന്നെ രൂപപ്പെടുന്ന മലയാളം',
+    'feature3': 'അച്ചടിക്കാവുന്നതും തിരയാവുന്നതുമായ PDF, അച്ചടി, TXT, ബാക്കപ്പ്',
+    'feature4': 'PDF തിരുത്തുക: പേജുകൾ, തിരിക്കൽ, കുറിപ്പുകൾ',
+    'versionLabel': 'പതിപ്പ് {v}',
   };
 }

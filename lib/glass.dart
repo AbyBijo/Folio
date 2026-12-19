@@ -3,6 +3,8 @@ import 'dart:ui';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 
+import 'settings.dart';
+
 /// Liquid-glass surface (reference-led): clear, not milky.
 /// Low blur so content behind stays legible, a translucent fill that
 /// keeps text contrast in both modes, a 1px specular rim (bright at
@@ -30,6 +32,9 @@ class Glass extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final dark = Theme.of(context).brightness == Brightness.dark;
+    final prefs = FolioPrefs.current;
+    final effectiveBlur =
+        prefs.reduceTransparency ? 0.0 : (prefs.reduceBlur ? blur * 0.35 : blur);
     final corners = borderRadius ?? BorderRadius.circular(radius);
     return DecoratedBox(
       decoration: BoxDecoration(
@@ -46,7 +51,7 @@ class Glass extends StatelessWidget {
       child: ClipRRect(
         borderRadius: corners,
         child: BackdropFilter(
-          filter: ImageFilter.blur(sigmaX: blur, sigmaY: blur),
+          filter: ImageFilter.blur(sigmaX: effectiveBlur, sigmaY: effectiveBlur),
           child: Stack(
             children: [
               Container(
@@ -56,15 +61,19 @@ class Glass extends StatelessWidget {
                   gradient: LinearGradient(
                     begin: Alignment.topCenter,
                     end: Alignment.bottomCenter,
-                    colors: dark
-                        ? [
-                            Colors.white.withValues(alpha: 0.13),
-                            Colors.white.withValues(alpha: 0.08),
-                          ]
-                        : [
-                            Colors.white.withValues(alpha: 0.72),
-                            Colors.white.withValues(alpha: 0.58),
-                          ],
+                    colors: prefs.reduceTransparency
+                        ? (dark
+                            ? [const Color(0xFF1C1C1E), const Color(0xFF1C1C1E)]
+                            : [Colors.white, Colors.white])
+                        : dark
+                            ? [
+                                Colors.white.withValues(alpha: 0.13),
+                                Colors.white.withValues(alpha: 0.08),
+                              ]
+                            : [
+                                Colors.white.withValues(alpha: 0.72),
+                                Colors.white.withValues(alpha: 0.58),
+                              ],
                   ),
                 ),
                 child: child,
@@ -242,7 +251,13 @@ Route<T> folioRoute<T>(Widget page) {
 /// True when the user asked the OS to reduce motion; micro-
 /// interactions then become instant instead of animated.
 bool folioReducedMotion(BuildContext context) =>
+    FolioPrefs.current.reduceMotion ||
     MediaQuery.disableAnimationsOf(context);
+
+/// Selection haptic, honouring the Settings haptics switch.
+void folioHaptic() {
+  if (FolioPrefs.current.haptics) HapticFeedback.selectionClick();
+}
 
 /// Press-scale wrapper for premium-feeling controls. Scale is driven
 /// by a passive [Listener], so it never steals taps from buttons,
@@ -292,7 +307,7 @@ class _PressableState extends State<Pressable> {
     return GestureDetector(
       behavior: HitTestBehavior.opaque,
       onTap: () {
-        if (widget.haptic) HapticFeedback.selectionClick();
+        if (widget.haptic) folioHaptic();
         widget.onTap!();
       },
       child: child,
@@ -376,8 +391,8 @@ void showSuccessSnack(BuildContext context, String message) {
             child: Container(
               width: 26,
               height: 26,
-              decoration: const BoxDecoration(
-                color: Color(0xFFED5325),
+              decoration: BoxDecoration(
+                color: FolioPrefs.current.accentColor,
                 shape: BoxShape.circle,
               ),
               child: const Icon(Icons.check, size: 16, color: Colors.white),

@@ -210,7 +210,7 @@ class _PdfEditorScreenState extends State<PdfEditorScreen> {
 
   void _go(int index) {
     if (_pages.isEmpty) return;
-    HapticFeedback.selectionClick();
+    folioHaptic();
     setState(() {
       _direction = index >= _current ? 1 : -1;
       _current = index.clamp(0, _pages.length - 1);

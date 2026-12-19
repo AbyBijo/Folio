@@ -66,6 +66,15 @@ TextStyle _docStyle(FolioDoc doc, double size,
   );
 }
 
+TextDecoration? _decoration(InlineSpan span) {
+  final parts = <TextDecoration>[
+    if (span.underline || span.link != null) TextDecoration.underline,
+    if (span.strike) TextDecoration.lineThrough,
+  ];
+  if (parts.isEmpty) return null;
+  return TextDecoration.combine(parts);
+}
+
 /// Real rendered height (points) of [text] at [width], measured with
 /// the document fonts and Malayalam fallback — same engine as paint.
 double _measureText(FolioDoc doc, String text, double width, double size,
@@ -75,8 +84,9 @@ double _measureText(FolioDoc doc, String text, double width, double size,
       for (final span in parseInline(text, doc.syntax))
         TextSpan(
           text: span.text,
-          style: _docStyle(doc, size,
-              heading: heading, bold: span.bold, italic: span.italic),
+          style: _docStyle(doc, size * span.sizeScale,
+                  heading: heading, bold: span.bold, italic: span.italic)
+              .copyWith(decoration: _decoration(span)),
         ),
     ]),
     textDirection: TextDirection.ltr,
@@ -91,6 +101,7 @@ double _blockTextWidth(FolioDoc doc, Block block) {
   return switch (block.kind) {
     BlockKind.quote => textWidth - 14,
     BlockKind.bullet => textWidth - 18,
+    BlockKind.numbered => textWidth - 24,
     _ => textWidth,
   };
 }
@@ -99,8 +110,12 @@ double _blockTextWidth(FolioDoc doc, Block block) {
 /// Gap is charged only after the final chunk of a block.
 double _chunkHeight(FolioDoc doc, Block block,
     {required bool isFirst, required bool isLast}) {
-  final heading =
-      block.kind == BlockKind.heading1 || block.kind == BlockKind.heading2;
+  if (block.kind == BlockKind.divider) return 13 + doc.gap;
+  if (block.kind == BlockKind.sectionBreak) return 30;
+  if (block.kind == BlockKind.chapterBreak) return 44;
+  final heading = block.kind == BlockKind.heading1 ||
+      block.kind == BlockKind.heading2 ||
+      block.kind == BlockKind.heading3;
   var height = _measureText(doc, block.text, _blockTextWidth(doc, block),
       blockFontSize(doc, block),
       heading: heading);
@@ -114,7 +129,7 @@ double _chunkHeight(FolioDoc doc, Block block,
   return height;
 }
 
-String? _paginateCacheKey;
+int? _paginateCacheKey;
 List<List<Block>>? _paginateCache;
 
 /// Measured pagination: blocks are laid out with TextPainter and long
@@ -122,12 +137,14 @@ List<List<Block>>? _paginateCache;
 /// divider. Used by preview, printable PDF and searchable PDF alike.
 /// Cached — repainting a page never re-measures the document.
 List<List<Block>> paginateMeasured(FolioDoc doc) {
-  final key = [
+  // Hash, not a joined string: joining copies the whole body on
+  // every rebuild, which is exactly what a 33-page book cannot afford.
+  final key = Object.hashAll([
     doc.body, doc.syntax, doc.size, doc.leading, doc.gap, doc.scale,
     doc.margin, doc.format, doc.orientation, doc.font, doc.heading,
     doc.ml, doc.align, doc.header, doc.footer, doc.rule, doc.numbers,
     doc.footSize, doc.title, doc.author, doc.start,
-  ].join('|');
+  ]);
   if (key == _paginateCacheKey && _paginateCache != null) {
     return _paginateCache!;
   }
@@ -144,14 +161,19 @@ List<List<Block>> paginateMeasured(FolioDoc doc) {
   }
 
   for (final block in parseBlocks(doc.body, doc.syntax)) {
-    if (block.kind == BlockKind.pageBreak) {
+    if (isBreakKind(block.kind)) {
       newPage();
+      if (block.kind != BlockKind.pageBreak) {
+        // Section/chapter breaks open the new page with an ornament.
+        current.add(block);
+        used += _chunkHeight(doc, block, isFirst: true, isLast: true);
+      }
       continue;
     }
     var remaining = block.text;
     var isFirst = true;
     while (true) {
-      final whole = Block(block.kind, remaining, continued: !isFirst);
+      final whole = block.copyWith(text: remaining, continued: !isFirst);
       final wholeHeight =
           _chunkHeight(doc, whole, isFirst: isFirst, isLast: true);
       if (used + wholeHeight <= capacity || remaining.trim().isEmpty) {
@@ -167,8 +189,8 @@ List<List<Block>> paginateMeasured(FolioDoc doc) {
       var hi = words.length;
       while (lo < hi) {
         final mid = (lo + hi + 1) ~/ 2;
-        final chunk = Block(block.kind, words.sublist(0, mid).join(' '),
-            continued: !isFirst);
+        final chunk = block.copyWith(
+            text: words.sublist(0, mid).join(' '), continued: !isFirst);
         if (_chunkHeight(doc, chunk, isFirst: isFirst, isLast: false) <=
             available) {
           lo = mid;
@@ -187,8 +209,8 @@ List<List<Block>> paginateMeasured(FolioDoc doc) {
         used += wholeHeight;
         break;
       }
-      final chunk = Block(block.kind, words.sublist(0, lo).join(' '),
-          continued: !isFirst);
+      final chunk = block.copyWith(
+          text: words.sublist(0, lo).join(' '), continued: !isFirst);
       current.add(chunk);
       remaining = words.sublist(lo).join(' ');
       isFirst = false;
@@ -257,17 +279,21 @@ class FolioPagePainter extends CustomPainter {
         for (final span in spans)
           TextSpan(
             text: span.text,
-            style: _style(size,
+            style: _style(size * span.sizeScale,
                     heading: heading,
                     bold: bold || span.bold,
                     italic: span.italic)
                 .copyWith(
               height: lineHeight ?? doc.leading,
-              color: span.link != null
-                  ? docColor(doc.accent)
-                  : docColor(doc.ink),
-              decoration:
-                  span.link != null ? TextDecoration.underline : null,
+              color: span.color != null
+                  ? docColor(span.color!)
+                  : span.link != null
+                      ? docColor(doc.accent)
+                      : docColor(doc.ink),
+              decoration: _decoration(span),
+              backgroundColor: span.highlight
+                  ? const Color(0xFFFFF59D).withValues(alpha: 0.85)
+                  : null,
             ),
           ),
       ]),
@@ -436,22 +462,47 @@ class FolioPagePainter extends CustomPainter {
     }
   }
 
+  TextAlign _blockAlign(Block block) => switch (block.align) {
+        'Center' => TextAlign.center,
+        'Right' => TextAlign.right,
+        'Left' => TextAlign.left,
+        _ => _align,
+      };
+
   double _paintBlock(
       Canvas canvas, Block block, double left, double y, double textWidth) {
-    final heading =
-        block.kind == BlockKind.heading1 || block.kind == BlockKind.heading2;
+    final heading = block.kind == BlockKind.heading1 ||
+        block.kind == BlockKind.heading2 ||
+        block.kind == BlockKind.heading3;
     final size = blockFontSize(doc, block);
+    final align = _blockAlign(block);
     switch (block.kind) {
+      case BlockKind.sectionBreak:
+        _paintText(canvas, '·  ·  ·', Offset(left, y + 4), textWidth,
+            size: size, align: TextAlign.center);
+        return y + 30;
+      case BlockKind.chapterBreak:
+        canvas.drawRect(
+            Rect.fromLTWH((left + textWidth / 2 - 24) * scale,
+                (y + 14) * scale, 48 * scale, 3 * scale),
+            Paint()..color = docColor(doc.accent));
+        return y + 44;
+      case BlockKind.divider:
+        canvas.drawRect(
+            Rect.fromLTWH(left * scale, (y + 6) * scale, textWidth * scale,
+                scale),
+            Paint()..color = docColor(doc.accent).withValues(alpha: 0.6));
+        return y + 13 + doc.gap;
       case BlockKind.quote:
         final topPad = block.continued ? 0.0 : 6.0;
         final height = _paintText(
             canvas, block.text, Offset(left + 14, y + topPad), textWidth - 14,
-            size: size);
+            size: size, align: align);
         canvas.drawRect(
             Rect.fromLTWH(left * scale, (y + topPad) * scale, 2.5 * scale,
                 height * scale),
             Paint()..color = docColor(doc.accent));
-        return y + topPad + height + doc.gap + 6;
+        return y + topPad + height + (block.continued ? 0 : doc.gap + 6);
       case BlockKind.bullet:
         if (!block.continued) {
           _paintText(canvas, '•', Offset(left, y), 18,
@@ -459,19 +510,29 @@ class FolioPagePainter extends CustomPainter {
         }
         final height = _paintText(
             canvas, block.text, Offset(left + 18, y), textWidth - 18,
-            size: size);
+            size: size, align: align);
+        return y + height + doc.gap;
+      case BlockKind.numbered:
+        if (!block.continued) {
+          _paintText(canvas, '${block.number ?? 1}.', Offset(left, y), 24,
+              size: size, align: TextAlign.left);
+        }
+        final height = _paintText(
+            canvas, block.text, Offset(left + 24, y), textWidth - 24,
+            size: size, align: align);
         return y + height + doc.gap;
       case BlockKind.heading1:
       case BlockKind.heading2:
+      case BlockKind.heading3:
         final topPad = block.continued ? 0.0 : doc.gap + 8;
         final height = _paintText(
             canvas, block.text, Offset(left, y + topPad), textWidth,
-            size: size, heading: heading);
+            size: size, heading: heading, align: align);
         return y + topPad + height + doc.gap + 4;
       default:
-        final height =
-            _paintText(canvas, block.text, Offset(left, y), textWidth,
-                size: size);
+        final height = _paintText(canvas, block.text, Offset(left, y),
+            textWidth,
+            size: size, align: align);
         return y + height + doc.gap;
     }
   }

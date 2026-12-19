@@ -107,10 +107,23 @@ List<pw.TextSpan> _richSpans(
       span.text,
       base.copyWith(
         font: (bold || span.bold) ? fonts.bodyBold : base.font,
+        fontSize: (base.fontSize ?? doc.size) * span.sizeScale,
         fontStyle: span.italic ? pw.FontStyle.italic : pw.FontStyle.normal,
-        color: span.link != null ? _color(doc.accent) : base.color,
-        decoration:
-            span.link != null ? pw.TextDecoration.underline : null,
+        color: span.color != null
+            ? _color(span.color!)
+            : span.link != null
+                ? _color(doc.accent)
+                : base.color,
+        // The pdf package takes one decoration; underline wins over
+        // strikethrough when both are set (exact-look PDF shows both).
+        decoration: (span.underline || span.link != null)
+            ? pw.TextDecoration.underline
+            : span.strike
+                ? pw.TextDecoration.lineThrough
+                : null,
+        background: span.highlight
+            ? pw.BoxDecoration(color: const PdfColor.fromInt(0xFFFFF59D))
+            : null,
       ),
       fonts,
       bold: bold || span.bold,
@@ -124,7 +137,8 @@ pw.Widget _blockWidget(FolioDoc doc, Block block, _Fonts fonts) {
   final accent = _color(doc.accent);
   final size = blockFontSize(doc, block);
   final isHeading = block.kind == BlockKind.heading1 ||
-      block.kind == BlockKind.heading2;
+      block.kind == BlockKind.heading2 ||
+      block.kind == BlockKind.heading3;
   final style = pw.TextStyle(
     font: isHeading ? fonts.heading : fonts.body,
     fontSize: size,
@@ -134,12 +148,36 @@ pw.Widget _blockWidget(FolioDoc doc, Block block, _Fonts fonts) {
   final text = pw.RichText(
     text: pw.TextSpan(
         children: _richSpans(doc, block.text, style, fonts, bold: isHeading)),
-    textAlign: _align(doc.align),
+    textAlign: _align(block.align ?? doc.align),
   );
   switch (block.kind) {
+    case BlockKind.sectionBreak:
+      return pw.Padding(
+        padding: const pw.EdgeInsets.only(top: 4, bottom: 12),
+        child: pw.Text('·  ·  ·',
+            textAlign: pw.TextAlign.center,
+            style: style.copyWith(color: accent)),
+      );
+    case BlockKind.chapterBreak:
+      return pw.Center(
+        child: pw.Container(
+          margin: const pw.EdgeInsets.only(top: 14, bottom: 27),
+          width: 48,
+          height: 3,
+          color: accent,
+        ),
+      );
+    case BlockKind.divider:
+      return pw.Container(
+        margin: pw.EdgeInsets.only(top: 6, bottom: 7 + doc.gap),
+        height: 0.7,
+        color: accent,
+      );
     case BlockKind.quote:
       return pw.Container(
-        margin: pw.EdgeInsets.only(bottom: doc.gap + 6, top: 6),
+        margin: pw.EdgeInsets.only(
+            bottom: block.continued ? 0 : doc.gap + 6,
+            top: block.continued ? 0 : 6),
         padding: const pw.EdgeInsets.only(left: 14),
         decoration: pw.BoxDecoration(
           border: pw.Border(left: pw.BorderSide(color: accent, width: 2.5)),
@@ -148,21 +186,40 @@ pw.Widget _blockWidget(FolioDoc doc, Block block, _Fonts fonts) {
       );
     case BlockKind.bullet:
       return pw.Padding(
-        padding: pw.EdgeInsets.only(left: 18, bottom: doc.gap),
+        padding: pw.EdgeInsets.only(bottom: doc.gap),
         child: block.continued
-            ? text
+            ? pw.Padding(padding: const pw.EdgeInsets.only(left: 18), child: text)
             : pw.Row(
                 crossAxisAlignment: pw.CrossAxisAlignment.start,
                 children: [
-                  pw.Text('•  ', style: style.copyWith(color: accent)),
+                  pw.SizedBox(width: 18, child: pw.Text('•', style: style.copyWith(color: accent))),
+                  pw.Expanded(child: text),
+                ],
+              ),
+      );
+    case BlockKind.numbered:
+      return pw.Padding(
+        padding: pw.EdgeInsets.only(bottom: doc.gap),
+        child: block.continued
+            ? pw.Padding(padding: const pw.EdgeInsets.only(left: 24), child: text)
+            : pw.Row(
+                crossAxisAlignment: pw.CrossAxisAlignment.start,
+                children: [
+                  pw.SizedBox(
+                    width: 24,
+                    child: pw.Text('${block.number ?? 1}.',
+                        style: style.copyWith(color: accent)),
+                  ),
                   pw.Expanded(child: text),
                 ],
               ),
       );
     case BlockKind.heading1:
     case BlockKind.heading2:
+    case BlockKind.heading3:
       return pw.Padding(
-        padding: pw.EdgeInsets.only(top: doc.gap + 8, bottom: doc.gap + 4),
+        padding: pw.EdgeInsets.only(
+            top: block.continued ? 0 : doc.gap + 8, bottom: doc.gap + 4),
         child: text,
       );
     default:

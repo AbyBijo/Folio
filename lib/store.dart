@@ -133,8 +133,9 @@ class DocStore {
   Future<void> writeMeta(Map<String, dynamic> meta) =>
       _metaFile.writeAsString(jsonEncode(meta));
 
+  int _idCounter = 0;
   String newId() =>
-      '${DateTime.now().millisecondsSinceEpoch}-${DateTime.now().microsecond}';
+      '${DateTime.now().microsecondsSinceEpoch}-${_idCounter++}';
 
   Future<List<FolioDoc>> loadAll() async {
     final meta = await readMeta();
@@ -314,5 +315,98 @@ class DocStore {
     final list = await templates()..removeWhere((t) => t['name'] == name);
     meta['templates'] = list;
     await writeMeta(meta);
+  }
+
+  // ---- Storage / cache / whole-library backup (1.4.0) ----------------
+
+  /// Total bytes used by documents, fonts, annotations and meta.
+  Future<int> storageBytes() async {
+    var total = 0;
+    try {
+      await for (final entity in dir.list(recursive: true)) {
+        if (entity is File) {
+          try {
+            total += await entity.length();
+          } catch (_) {}
+        }
+      }
+    } catch (_) {}
+    return total;
+  }
+
+  /// Delete true cache only: interrupted-save temp files and the
+  /// temporary imported-PDF copy. Documents, fonts and annotations
+  /// are user data and are never touched. Returns bytes freed.
+  Future<int> clearCache() async {
+    var freed = 0;
+    try {
+      await for (final entity in dir.list()) {
+        if (entity is File &&
+            (entity.path.endsWith('.tmp') ||
+                entity.path.endsWith('/imported.pdf'))) {
+          try {
+            freed += await entity.length();
+            await entity.delete();
+          } catch (_) {}
+        }
+      }
+    } catch (_) {}
+    return freed;
+  }
+
+  /// Whole-library backup JSON: every document, saved templates and
+  /// app settings, in one restorable file.
+  Future<String> backupAllJson() async {
+    final docs = await loadAll();
+    final meta = await readMeta();
+    return jsonEncode({
+      'folioLibrary': 1,
+      'exportedAt': DateTime.now().millisecondsSinceEpoch,
+      'docs': [for (final d in docs) d.toJson()],
+      'templates': await templates(),
+      'settings': meta['settings'],
+      'appearance': meta['appearance'],
+      'language': meta['language'],
+      'exportDpi': meta['exportDpi'],
+    });
+  }
+
+  /// Restore a whole-library backup as new copies (existing
+  /// documents are never overwritten). Returns how many documents
+  /// were restored, or -1 when the file is not a library backup.
+  Future<int> restoreAllJson(String text) async {
+    final decoded = jsonDecode(text);
+    if (decoded is! Map<String, dynamic> ||
+        decoded['folioLibrary'] != 1 ||
+        decoded['docs'] is! List) {
+      return -1;
+    }
+    var count = 0;
+    for (final entry in decoded['docs'] as List) {
+      if (entry is! Map) continue;
+      final doc = FolioDoc.fromJson(Map<String, dynamic>.from(entry));
+      final copy = FolioDoc.fromDocMap(newId(), doc.toDocMap(),
+          updatedAt: DateTime.now().millisecondsSinceEpoch);
+      await save(copy);
+      count++;
+    }
+    final meta = await readMeta();
+    if (decoded['templates'] is List) {
+      final existing = await templates();
+      final names = {for (final t in existing) t['name']};
+      for (final t in decoded['templates'] as List) {
+        if (t is Map && !names.contains(t['name'])) {
+          existing.add(Map<String, dynamic>.from(t));
+        }
+      }
+      meta['templates'] = existing;
+    }
+    if (decoded['settings'] is Map) {
+      meta['settings'] =
+          Map<String, dynamic>.from(decoded['settings'] as Map);
+    }
+    if (decoded['exportDpi'] is num) meta['exportDpi'] = decoded['exportDpi'];
+    await writeMeta(meta);
+    return count;
   }
 }
