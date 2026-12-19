@@ -111,14 +111,19 @@ jobs:
         if: env.SIGNED == '1'
         run: |
           umask 077
-          echo "$ANDROID_KEYSTORE_BASE64" | base64 -d > "$RUNNER_TEMP/folio-release.jks"
+          # Tolerate paste artefacts: strip whitespace and any label prefix.
+          CLEAN_B64=$(printf '%s' "$ANDROID_KEYSTORE_BASE64" | tr -d ' \t\r\n' | sed 's/^keystore_b64=//')
+          printf '%s' "$CLEAN_B64" | base64 -d > "$RUNNER_TEMP/folio-release.jks" || { echo "::error::ANDROID_KEYSTORE_BASE64 is not valid base64"; exit 1; }
+          ANDROID_KEYSTORE_PASSWORD=$(printf '%s' "$ANDROID_KEYSTORE_PASSWORD" | tr -d '\r\n' | sed 's/^[^=]*=//')
+          ANDROID_KEY_PASSWORD=$(printf '%s' "$ANDROID_KEY_PASSWORD" | tr -d '\r\n' | sed 's/^[^=]*=//')
+          ANDROID_KEY_ALIAS=$(printf '%s' "$ANDROID_KEY_ALIAS" | tr -d ' \r\n' | sed 's/^[^=]*=//')
           cat > android/key.properties <<EOF
           storePassword=$ANDROID_KEYSTORE_PASSWORD
           keyPassword=$ANDROID_KEY_PASSWORD
           keyAlias=$ANDROID_KEY_ALIAS
           storeFile=$RUNNER_TEMP/folio-release.jks
           EOF
-          keytool -list -keystore "$RUNNER_TEMP/folio-release.jks" -storepass "$ANDROID_KEYSTORE_PASSWORD" -alias "$ANDROID_KEY_ALIAS" > /dev/null
+          keytool -list -keystore "$RUNNER_TEMP/folio-release.jks" -storepass "$ANDROID_KEYSTORE_PASSWORD" -alias "$ANDROID_KEY_ALIAS" > /dev/null || { echo "::error::Keystore open failed: check ANDROID_KEYSTORE_PASSWORD and ANDROID_KEY_ALIAS (folio)"; exit 1; }
 
       - name: Build phone APK (arm64)
         env:
