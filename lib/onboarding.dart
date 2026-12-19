@@ -55,7 +55,8 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
               alignment: Alignment.centerRight,
               child: TextButton(
                 onPressed: widget.onDone,
-                child: Text(strings.skip),
+                child: Text(strings.skip,
+                    style: const TextStyle(decoration: TextDecoration.none)),
               ),
             ),
             Expanded(
@@ -100,13 +101,11 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
                         const SizedBox(height: 36),
                         Text(strings.onboardingTitle(i),
                             textAlign: TextAlign.center,
-                            style: const TextStyle(
-                                fontSize: 28, fontWeight: FontWeight.w800)),
+                            style: const TextStyle(decoration: TextDecoration.none, fontSize: 28, fontWeight: FontWeight.w800)),
                         const SizedBox(height: 14),
                         Text(strings.onboardingBody(i),
                             textAlign: TextAlign.center,
-                            style: const TextStyle(
-                                fontSize: 16,
+                            style: const TextStyle(decoration: TextDecoration.none, fontSize: 16,
                                 height: 1.55,
                                 color: Color(0xFF636366))),
                       ],
@@ -151,8 +150,7 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
                   ),
                   child: Text(
                       _page >= 2 ? strings.getStarted : strings.next,
-                      style: const TextStyle(
-                          fontSize: 16, fontWeight: FontWeight.w700)),
+                      style: const TextStyle(decoration: TextDecoration.none, fontSize: 16, fontWeight: FontWeight.w700)),
                   ),
                 ),
               ),

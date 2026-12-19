@@ -112,20 +112,17 @@ class _TourOverlayState extends State<TourOverlay> {
                 children: [
                   Text(
                     '${_step + 1} / ${widget.targets.length}',
-                    style: TextStyle(
-                      fontSize: 12,
+                    style: TextStyle(decoration: TextDecoration.none, fontSize: 12,
                       fontWeight: FontWeight.w700,
                       color: FolioPrefs.current.accentColor,
                     ),
                   ),
                   const SizedBox(height: 6),
                   Text(target.title,
-                      style: const TextStyle(
-                          fontSize: 20, fontWeight: FontWeight.w800)),
+                      style: const TextStyle(decoration: TextDecoration.none, fontSize: 20, fontWeight: FontWeight.w800)),
                   const SizedBox(height: 6),
                   Text(target.body,
-                      style: const TextStyle(
-                          fontSize: 15,
+                      style: const TextStyle(decoration: TextDecoration.none, fontSize: 15,
                           height: 1.45,
                           color: Color(0xFF636366))),
                   const SizedBox(height: 14),
@@ -134,7 +131,9 @@ class _TourOverlayState extends State<TourOverlay> {
                     children: [
                       TextButton(
                         onPressed: widget.onDone,
-                        child: Text(widget.strings.skip),
+                        child: Text(widget.strings.skip,
+                            style: const TextStyle(
+                                decoration: TextDecoration.none)),
                       ),
                       const SizedBox(width: 8),
                       FilledButton(
@@ -144,9 +143,12 @@ class _TourOverlayState extends State<TourOverlay> {
                               borderRadius: BorderRadius.circular(99)),
                         ),
                         onPressed: _next,
-                        child: Text(_step >= widget.targets.length - 1
-                            ? widget.strings.getStarted
-                            : widget.strings.next),
+                        child: Text(
+                            _step >= widget.targets.length - 1
+                                ? widget.strings.getStarted
+                                : widget.strings.next,
+                            style: const TextStyle(
+                                decoration: TextDecoration.none)),
                       ),
                     ],
                   ),
@@ -230,13 +232,11 @@ class CaughtUpScreen extends StatelessWidget {
               const SizedBox(height: 34),
               Text(strings.caughtUpTitle,
                   textAlign: TextAlign.center,
-                  style: const TextStyle(
-                      fontSize: 30, fontWeight: FontWeight.w800)),
+                  style: const TextStyle(decoration: TextDecoration.none, fontSize: 30, fontWeight: FontWeight.w800)),
               const SizedBox(height: 12),
               Text(strings.caughtUpBody,
                   textAlign: TextAlign.center,
-                  style: const TextStyle(
-                      fontSize: 16,
+                  style: const TextStyle(decoration: TextDecoration.none, fontSize: 16,
                       height: 1.55,
                       color: Color(0xFF636366))),
               const Spacer(),
@@ -253,8 +253,7 @@ class CaughtUpScreen extends StatelessWidget {
                           borderRadius: BorderRadius.circular(99)),
                     ),
                     child: Text(strings.continueText,
-                        style: const TextStyle(
-                            fontSize: 16, fontWeight: FontWeight.w700)),
+                        style: const TextStyle(decoration: TextDecoration.none, fontSize: 16, fontWeight: FontWeight.w700)),
                   ),
                 ),
               ),
@@ -303,13 +302,11 @@ class ThemeChoiceScreen extends StatelessWidget {
               const SizedBox(height: 26),
               Text(strings.chooseTheme,
                   textAlign: TextAlign.center,
-                  style: const TextStyle(
-                      fontSize: 28, fontWeight: FontWeight.w800)),
+                  style: const TextStyle(decoration: TextDecoration.none, fontSize: 28, fontWeight: FontWeight.w800)),
               const SizedBox(height: 10),
               Text(strings.chooseThemeBody,
                   textAlign: TextAlign.center,
-                  style: const TextStyle(
-                      fontSize: 15, color: Color(0xFF636366))),
+                  style: const TextStyle(decoration: TextDecoration.none, fontSize: 15, color: Color(0xFF636366))),
               const SizedBox(height: 30),
               Row(
                 children: [
@@ -338,8 +335,7 @@ class ThemeChoiceScreen extends StatelessWidget {
                               Icon(option.$3, size: 30, color: option.$5),
                               const SizedBox(height: 10),
                               Text(option.$2,
-                                  style: TextStyle(
-                                      color: option.$5,
+                                  style: TextStyle(decoration: TextDecoration.none, color: option.$5,
                                       fontWeight: FontWeight.w700)),
                               const SizedBox(height: 6),
                               AnimatedOpacity(
@@ -371,8 +367,7 @@ class ThemeChoiceScreen extends StatelessWidget {
                           borderRadius: BorderRadius.circular(99)),
                     ),
                     child: Text(strings.getStarted,
-                        style: const TextStyle(
-                            fontSize: 16, fontWeight: FontWeight.w700)),
+                        style: const TextStyle(decoration: TextDecoration.none, fontSize: 16, fontWeight: FontWeight.w700)),
                   ),
                 ),
               ),
