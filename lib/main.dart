@@ -1021,8 +1021,8 @@ class _LibraryScreenState extends State<LibraryScreen> {
                                           ScaleTransition(
                                               scale: anim, child: child),
                                       child: doc.favourite
-                                          ? const PopIn(
-                                              key: ValueKey('star'),
+                                          ? PopIn(
+                                              key: const ValueKey('star'),
                                               child: Icon(Icons.star,
                                                   color: folioAccent,
                                                   size: 18))
