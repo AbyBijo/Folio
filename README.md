@@ -5,10 +5,47 @@ Malayalam, design with editorial themes, preview paginated pages with
 an illustrated cover, and export a searchable PDF with embedded fonts.
 
 - Application ID: `com.abybijo.folio` (debug: `com.abybijo.folio.dev`)
-- Version: 1.3.5
+- Version: 1.4.0
 - Reference interface: `reference/Folio.html`
 - Feature parity and honest gaps: `docs/parity.md`
 - Release signing: `docs/signing.md`
+
+## 1.4.0 — Writing studio
+
+- Text sheet rebuilt as Insert / Format / Tools (Docs/Word-familiar,
+  Folio glass style, short labels, no explanation text): H1/H2/H3,
+  quote, bullet/numbered lists, page/section/chapter breaks;
+  bold/italic/underline/strikethrough/highlight, per-block alignment,
+  text colour and size — all rendering in Preview, printable PDF and
+  searchable PDF, Malayalam included. Markup: `###`, `1.`, `---`
+  page, `===` section, `***` chapter, `@center ` alignment,
+  `++underline++`, `~~strike~~`, `==highlight==`,
+  `{color:#RRGGBB|text}`, `{size:1.25|text}` (nesting supported,
+  old documents unchanged).
+- Find & replace with live count, next/previous, in-editor
+  highlighting, match-case and whole-word; Replace, Remove,
+  Add before and Add after — each as One, All, or All except the
+  matches you skip. One undo per bulk action, result message.
+- Chapters panel (jump, rename, reorder, start-on-new-page) and
+  outline; block tools (move, duplicate, delete, split, merge);
+  focus mode and typewriter scrolling. Typing undo is coalesced and
+  pagination caching no longer copies the whole body per rebuild,
+  so large books stay smooth.
+- Preview: tap the page indicator to jump to any page (type or
+  slider). Saving/Saved now sits under the project title.
+- First launch: onboarding, then a spotlight tour over the real
+  Library options, a "You're all caught up" moment, then theme
+  choice (System / Dark / White). Replayable from Settings.
+- Settings grouped Appearance / Writing / Export / Accessibility /
+  Utility — accent colour, app text size, reduce blur; default
+  template, autosave + delay, focus/typewriter/Markdown defaults;
+  export quality, default export (tap Export to run it), default
+  page size/margin, filename pattern; larger text, high contrast,
+  reduce motion/transparency, larger touch targets, haptics;
+  storage, clear cache, back up / restore everything, replay
+  tour/onboarding. Every control works and persists.
+- About page (logo, features, version) with About Developer moved
+  into it — and something happens if you tap the logo too much.
 
 ## Phase 1 (this build)
 
