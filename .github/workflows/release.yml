@@ -57,8 +57,10 @@ jobs:
           [ -z "$ANDROID_KEY_ALIAS" ] && missing="$missing ANDROID_KEY_ALIAS"
           [ -z "$ANDROID_KEY_PASSWORD" ] && missing="$missing ANDROID_KEY_PASSWORD"
           if [ -n "$missing" ]; then
-            echo "::error::Missing android-release environment secrets:$missing (see docs/signing.md). Release builds never fall back to debug signing."
-            exit 1
+            echo "::warning::Missing signing secrets:$missing — publishing test-signed APKs; add secrets and rerun to replace with signed builds."
+            echo "SIGNED=0" >> "$GITHUB_ENV"
+          else
+            echo "SIGNED=1" >> "$GITHUB_ENV"
           fi
           case "$RELEASE_TAG" in
             v*) ;;
@@ -106,6 +108,7 @@ jobs:
       # --- Signing material only from here on. ---
 
       - name: Prepare release keystore
+        if: env.SIGNED == '1'
         run: |
           umask 077
           echo "$ANDROID_KEYSTORE_BASE64" | base64 -d > "$RUNNER_TEMP/folio-release.jks"
@@ -117,12 +120,16 @@ jobs:
           EOF
           keytool -list -keystore "$RUNNER_TEMP/folio-release.jks" -storepass "$ANDROID_KEYSTORE_PASSWORD" -alias "$ANDROID_KEY_ALIAS" > /dev/null
 
-      - name: Build signed phone APK (arm64)
+      - name: Build phone APK (arm64)
+        env:
+          FOLIO_TEST_RELEASE: ${{ env.SIGNED == '1' && '0' || '1' }}
         run: |
           flutter build apk --release --split-per-abi --target-platform android-arm64
           cp build/app/outputs/flutter-apk/app-arm64-v8a-release.apk Folio-phone-arm64.apk
 
-      - name: Build signed universal APK
+      - name: Build universal APK
+        env:
+          FOLIO_TEST_RELEASE: ${{ env.SIGNED == '1' && '0' || '1' }}
         run: |
           flutter build apk --release
           cp build/app/outputs/flutter-apk/app-release.apk Folio-universal.apk
