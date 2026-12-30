@@ -61,6 +61,48 @@ class FolioFiles {
   static Future<String?> sharedText() =>
       _channel.invokeMethod<String>('getSharedText');
 
+  /// PDF received via Open-with-Folio (VIEW/SEND), consumed once.
+  static Future<Map<String, dynamic>?> sharedPdf() =>
+      _channel.invokeMapMethod<String, dynamic>('getSharedPdf');
+
+  /// Pick several PDFs; native copies each to cache and returns a
+  /// list of {'name','path','size'}.
+  static Future<List<Map<String, dynamic>>> pickPdfs() async {
+    final r = await _channel.invokeListMethod<dynamic>('pickPdfs');
+    return [
+      for (final e in r ?? const [])
+        if (e is Map) Map<String, dynamic>.from(e),
+    ];
+  }
+
+  /// Pick several images; same shape as [pickPdfs].
+  static Future<List<Map<String, dynamic>>> pickImages() async {
+    final r = await _channel.invokeListMethod<dynamic>('pickImages');
+    return [
+      for (final e in r ?? const [])
+        if (e is Map) Map<String, dynamic>.from(e),
+    ];
+  }
+
+  /// Choose the default output folder (persisted SAF tree grant).
+  /// Returns its display label, or null when cancelled.
+  static Future<String?> pickOutputFolder() =>
+      _channel.invokeMethod<String>('pickOutputFolder');
+
+  /// Save into the chosen output folder. Returns the file name.
+  static Future<String?> saveToOutputFolder(
+          String name, String mime, Uint8List bytes) =>
+      _channel.invokeMethod<String>('saveToOutputFolder',
+          {'name': name, 'mime': mime, 'bytes': bytes});
+
+  /// Re-encode image bytes as JPEG at [quality] (compress tool).
+  static Future<Uint8List> jpegEncode(Uint8List bytes, int quality) async {
+    final r = await _channel.invokeMethod<Uint8List>(
+        'jpegEncode', {'bytes': bytes, 'quality': quality});
+    if (r == null) throw StateError('JPEG encode failed');
+    return r;
+  }
+
   /// Pick an image from gallery/files via SAF. Same shape as pickFile.
   static Future<Map<String, dynamic>?> pickImage() =>
       _channel.invokeMapMethod<String, dynamic>('pickImage');

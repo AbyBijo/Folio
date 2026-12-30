@@ -22,9 +22,9 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
   FolioStrings get strings => FolioStrings(widget.lang);
 
   static const _icons = [
-    Icons.edit_note_outlined,
-    Icons.palette_outlined,
-    Icons.picture_as_pdf_outlined,
+    Icons.home_outlined,
+    Icons.handyman_outlined,
+    Icons.settings_outlined,
   ];
 
   @override

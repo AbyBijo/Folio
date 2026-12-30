@@ -1,6 +1,6 @@
 import 'package:flutter/material.dart';
 
-/// Persisted app settings (1.4.0). Stored as one map in the store
+/// Persisted app settings (1.5.0). Stored as one map in the store
 /// meta file under `settings`; every field here is wired to real
 /// behaviour — no decorative toggles.
 class FolioSettings {
@@ -27,6 +27,22 @@ class FolioSettings {
   bool reduceTransparency;
   bool largeTouchTargets;
   bool haptics;
+  // Tools (1.5.0)
+  bool showFrequent;
+  int frequentThreshold; // 2 | 3 | 5 | 0 = never
+  bool showQuick;
+  bool showFavouritesSection;
+  bool compactTiles;
+  String outputFolderName; // '' = ask every time
+  String outputNaming; // suffix | date | ask
+  String afterProcessing; // show | save | share
+  bool keepOriginalSuffix;
+  String toolQuality; // fast | balanced | best
+  bool toolHaptics;
+  String toolSearchLang; // both | en | ml
+  bool backupReminder;
+  bool midnightPaper; // secret theme, unlocked via easter eggs
+  List<String> eggsFound;
 
   FolioSettings({
     this.accentHex = '#ED5325',
@@ -48,6 +64,21 @@ class FolioSettings {
     this.reduceTransparency = false,
     this.largeTouchTargets = false,
     this.haptics = true,
+    this.showFrequent = true,
+    this.frequentThreshold = 3,
+    this.showQuick = true,
+    this.showFavouritesSection = true,
+    this.compactTiles = false,
+    this.outputFolderName = '',
+    this.outputNaming = 'suffix',
+    this.afterProcessing = 'show',
+    this.keepOriginalSuffix = true,
+    this.toolQuality = 'balanced',
+    this.toolHaptics = true,
+    this.toolSearchLang = 'both',
+    this.backupReminder = true,
+    this.midnightPaper = false,
+    this.eggsFound = const [],
   });
 
   Color get accentColor {
@@ -80,6 +111,21 @@ class FolioSettings {
         'reduceTransparency': reduceTransparency,
         'largeTouchTargets': largeTouchTargets,
         'haptics': haptics,
+        'showFrequent': showFrequent,
+        'frequentThreshold': frequentThreshold,
+        'showQuick': showQuick,
+        'showFavouritesSection': showFavouritesSection,
+        'compactTiles': compactTiles,
+        'outputFolderName': outputFolderName,
+        'outputNaming': outputNaming,
+        'afterProcessing': afterProcessing,
+        'keepOriginalSuffix': keepOriginalSuffix,
+        'toolQuality': toolQuality,
+        'toolHaptics': toolHaptics,
+        'toolSearchLang': toolSearchLang,
+        'backupReminder': backupReminder,
+        'midnightPaper': midnightPaper,
+        'eggsFound': eggsFound,
       };
 
   factory FolioSettings.fromMap(Map<String, dynamic>? m) {
@@ -108,6 +154,24 @@ class FolioSettings {
       reduceTransparency: b('reduceTransparency', false),
       largeTouchTargets: b('largeTouchTargets', false),
       haptics: b('haptics', true),
+      showFrequent: b('showFrequent', true),
+      frequentThreshold: n('frequentThreshold', 3).round(),
+      showQuick: b('showQuick', true),
+      showFavouritesSection: b('showFavouritesSection', true),
+      compactTiles: b('compactTiles', false),
+      outputFolderName: s('outputFolderName', ''),
+      outputNaming: s('outputNaming', 'suffix'),
+      afterProcessing: s('afterProcessing', 'show'),
+      keepOriginalSuffix: b('keepOriginalSuffix', true),
+      toolQuality: s('toolQuality', 'balanced'),
+      toolHaptics: b('toolHaptics', true),
+      toolSearchLang: s('toolSearchLang', 'both'),
+      backupReminder: b('backupReminder', true),
+      midnightPaper: b('midnightPaper', false),
+      eggsFound: [
+        if (m['eggsFound'] is List)
+          for (final e in m['eggsFound'] as List) '$e',
+      ],
     );
     if (!RegExp(r'^#[0-9a-fA-F]{6}$').hasMatch(out.accentHex)) {
       out.accentHex = '#ED5325';
@@ -118,6 +182,21 @@ class FolioSettings {
     }
     if (out.filenamePattern.trim().isEmpty) {
       out.filenamePattern = '{title}';
+    }
+    if (![0, 2, 3, 5].contains(out.frequentThreshold)) {
+      out.frequentThreshold = 3;
+    }
+    if (!['suffix', 'date', 'ask'].contains(out.outputNaming)) {
+      out.outputNaming = 'suffix';
+    }
+    if (!['show', 'save', 'share'].contains(out.afterProcessing)) {
+      out.afterProcessing = 'show';
+    }
+    if (!['fast', 'balanced', 'best'].contains(out.toolQuality)) {
+      out.toolQuality = 'balanced';
+    }
+    if (!['both', 'en', 'ml'].contains(out.toolSearchLang)) {
+      out.toolSearchLang = 'both';
     }
     return out;
   }

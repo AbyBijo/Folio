@@ -8,7 +8,6 @@ import 'dart:ui' as ui;
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 
-import 'about.dart';
 import 'file_import.dart';
 import 'glass.dart';
 import 'onboarding.dart';
@@ -16,6 +15,8 @@ import 'models.dart';
 import 'page_render.dart';
 import 'pdf_editor.dart';
 import 'pdf_export.dart';
+import 'settings_ui.dart';
+import 'tools.dart';
 import 'settings.dart';
 import 'store.dart';
 import 'text_utils.dart';
@@ -231,7 +232,9 @@ class _FolioAppState extends State<FolioApp> {
       scaffoldBackgroundColor: prefs.highContrast
           ? (dark ? Colors.black : Colors.white)
           : dark
-              ? Colors.black
+              ? (prefs.midnightPaper
+                  ? const Color(0xFF0B1026)
+                  : Colors.black)
               : const Color(0xFFF5F5F7),
       fontFamily: 'DM',
       fontFamilyFallback: const ['Mala'],
@@ -429,7 +432,7 @@ class _FolioAppState extends State<FolioApp> {
                         await _store!.writeMeta(meta);
                         _finishFirstLaunch();
                       }),
-                  _ => LibraryScreen(
+                  _ => ShellScreen(
                       store: _store!,
                       onAppearance: _setMode,
                       mode: _mode,
@@ -544,7 +547,10 @@ class _LogoPainter extends CustomPainter {
   bool shouldRepaint(covariant CustomPainter oldDelegate) => false;
 }
 
-class LibraryScreen extends StatefulWidget {
+/// App shell (1.5.0): bottom navigation Home (default) / Tools /
+/// Settings. Home keeps the PDF quick icon top-right; Settings
+/// moved from the top bar into its own tab.
+class ShellScreen extends StatefulWidget {
   final DocStore store;
   final ValueChanged<ThemeMode> onAppearance;
   final ThemeMode mode;
@@ -555,6 +561,209 @@ class LibraryScreen extends StatefulWidget {
   final VoidCallback onReplayOnboarding;
   final bool tourActive;
   final VoidCallback onTourDone;
+  const ShellScreen({
+    super.key,
+    required this.store,
+    required this.onAppearance,
+    required this.mode,
+    required this.lang,
+    required this.onLang,
+    required this.onSettingsChanged,
+    required this.onReplayTour,
+    required this.onReplayOnboarding,
+    required this.tourActive,
+    required this.onTourDone,
+  });
+  @override
+  State<ShellScreen> createState() => _ShellScreenState();
+}
+
+class _ShellScreenState extends State<ShellScreen>
+    with WidgetsBindingObserver {
+  int _tab = 0;
+  int _docCount = 0;
+  final _homeKey = GlobalKey();
+  final _toolsKey = GlobalKey();
+  final _settingsKey = GlobalKey();
+  final _newKey = GlobalKey();
+  final _importKey = GlobalKey();
+  final _pdfKey = GlobalKey();
+  final _searchKey = GlobalKey();
+
+  FolioStrings get strings => FolioStrings(widget.lang);
+
+  @override
+  void initState() {
+    super.initState();
+    WidgetsBinding.instance.addObserver(this);
+    _checkIncomingPdf();
+    widget.store.loadAll().then((docs) {
+      if (mounted) {
+        setState(() => _docCount = docs.where((d) => !d.trashed).length);
+      }
+    });
+  }
+
+  @override
+  void dispose() {
+    WidgetsBinding.instance.removeObserver(this);
+    super.dispose();
+  }
+
+  @override
+  void didChangeAppLifecycleState(AppLifecycleState state) {
+    if (state == AppLifecycleState.resumed) _checkIncomingPdf();
+  }
+
+  /// Open-with-Folio: a PDF received via VIEW/SEND opens straight
+  /// in Edit PDF.
+  Future<void> _checkIncomingPdf() async {
+    final shared = await FolioFiles.sharedPdf();
+    if (shared == null || !mounted) return;
+    final path = shared['path'] as String?;
+    if (path == null) return;
+    await Navigator.of(context).push(folioRoute(PdfEditorScreen(
+      store: widget.store,
+      name: shared['name'] as String? ?? 'Document.pdf',
+      path: path,
+      size: (shared['size'] as num?)?.toInt() ?? 0,
+      lang: widget.lang,
+    )));
+  }
+
+  Widget _navItem(int index, GlobalKey key, IconData icon, String label) {
+    final selected = _tab == index;
+    final accent = FolioPrefs.current.accentColor;
+    return Expanded(
+      child: Semantics(
+        button: true,
+        selected: selected,
+        label: label,
+        child: Pressable(
+          key: key,
+          scale: 0.92,
+          onTap: () {
+            if (_tab != index) setState(() => _tab = index);
+          },
+          child: Container(
+            constraints: const BoxConstraints(minHeight: 52),
+            padding: const EdgeInsets.symmetric(vertical: 7),
+            decoration: BoxDecoration(
+              color: selected
+                  ? accent.withValues(alpha: 0.14)
+                  : Colors.transparent,
+              borderRadius: BorderRadius.circular(99),
+            ),
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                Icon(icon,
+                    size: 23,
+                    color: selected ? accent : const Color(0xFF8E8E93)),
+                const SizedBox(height: 2),
+                Text(label,
+                    style: TextStyle(
+                      fontSize: 11,
+                      fontWeight:
+                          selected ? FontWeight.w800 : FontWeight.w600,
+                      color: selected ? accent : const Color(0xFF8E8E93),
+                      fontFamilyFallback: const ['Mala'],
+                    )),
+              ],
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return Stack(
+      children: [
+        Scaffold(
+          body: IndexedStack(
+            index: _tab,
+            children: [
+              LibraryScreen(
+                store: widget.store,
+                onAppearance: widget.onAppearance,
+                mode: widget.mode,
+                lang: widget.lang,
+                onLang: widget.onLang,
+                onSettingsChanged: widget.onSettingsChanged,
+                newKey: _newKey,
+                importKey: _importKey,
+                pdfKey: _pdfKey,
+                searchKey: _searchKey,
+              ),
+              ToolsScreen(store: widget.store, lang: widget.lang),
+              SettingsScreen(
+                store: widget.store,
+                mode: widget.mode,
+                onAppearance: widget.onAppearance,
+                lang: widget.lang,
+                onLang: widget.onLang,
+                docCount: _docCount,
+                onSettingsChanged: widget.onSettingsChanged,
+                onReplayTour: widget.onReplayTour,
+                onReplayOnboarding: widget.onReplayOnboarding,
+                embedded: true,
+              ),
+            ],
+          ),
+          bottomNavigationBar: SafeArea(
+            top: false,
+            child: Padding(
+              padding: const EdgeInsets.fromLTRB(20, 6, 20, 12),
+              child: Glass(
+                radius: 99,
+                padding: const EdgeInsets.all(6),
+                child: Row(
+                  children: [
+                    _navItem(0, _homeKey, Icons.home_outlined, strings.home),
+                    _navItem(1, _toolsKey, Icons.handyman_outlined,
+                        strings.tools),
+                    _navItem(2, _settingsKey, Icons.settings_outlined,
+                        strings.settings),
+                  ],
+                ),
+              ),
+            ),
+          ),
+        ),
+        if (widget.tourActive)
+          TourOverlay(
+            strings: strings,
+            onDone: widget.onTourDone,
+            targets: [
+              TourTarget(_homeKey, strings.tourTitle(0), strings.tourBody(0)),
+              TourTarget(
+                  _toolsKey, strings.tourTitle(1), strings.tourBody(1)),
+              TourTarget(_settingsKey, strings.tourTitle(2),
+                  strings.tourBody(2)),
+              TourTarget(_pdfKey, strings.tourTitle(3), strings.tourBody(3)),
+              TourTarget(
+                  _searchKey, strings.tourTitle(4), strings.tourBody(4)),
+            ],
+          ),
+      ],
+    );
+  }
+}
+
+
+class LibraryScreen extends StatefulWidget {
+  final DocStore store;
+  final ValueChanged<ThemeMode> onAppearance;
+  final ThemeMode mode;
+  final String lang;
+  final ValueChanged<String> onLang;
+  final ValueChanged<FolioSettings> onSettingsChanged;
+  final GlobalKey newKey;
+  final GlobalKey importKey;
+  final GlobalKey pdfKey;
+  final GlobalKey searchKey;
   const LibraryScreen(
       {super.key,
       required this.store,
@@ -563,10 +772,10 @@ class LibraryScreen extends StatefulWidget {
       this.lang = 'en',
       required this.onLang,
       required this.onSettingsChanged,
-      required this.onReplayTour,
-      required this.onReplayOnboarding,
-      this.tourActive = false,
-      required this.onTourDone});
+      required this.newKey,
+      required this.importKey,
+      required this.pdfKey,
+      required this.searchKey});
   @override
   State<LibraryScreen> createState() => _LibraryScreenState();
 }
@@ -577,12 +786,6 @@ class _LibraryScreenState extends State<LibraryScreen> {
   bool _loading = true;
   String _filter = 'all'; // all | favourites | trash | folder:<name>
   final Set<String> _leaving = {}; // cards sliding out (trash/restore)
-  // Spotlight tour targets on the real options.
-  final _newKey = GlobalKey();
-  final _importKey = GlobalKey();
-  final _pdfKey = GlobalKey();
-  final _settingsKey = GlobalKey();
-  final _searchKey = GlobalKey();
   FolioStrings get strings => FolioStrings(widget.lang);
 
   @override
@@ -827,20 +1030,6 @@ class _LibraryScreenState extends State<LibraryScreen> {
     }
   }
 
-  void _settings() {
-    Navigator.of(context).push(folioRoute(SettingsScreen(
-      store: widget.store,
-      mode: widget.mode,
-      onAppearance: widget.onAppearance,
-      lang: widget.lang,
-      onLang: widget.onLang,
-      docCount: _docs.where((d) => !d.trashed).length,
-      onSettingsChanged: widget.onSettingsChanged,
-      onReplayTour: widget.onReplayTour,
-      onReplayOnboarding: widget.onReplayOnboarding,
-    ))).then((_) => _load());
-  }
-
   @override
   Widget build(BuildContext context) {
     final folders = <String>{
@@ -860,9 +1049,7 @@ class _LibraryScreenState extends State<LibraryScreen> {
           d.author.toLowerCase().contains(_query.toLowerCase());
       return inFilter && matches;
     }).toList();
-    return Stack(
-      children: [
-        Scaffold(
+    return Scaffold(
       appBar: AppBar(
         title: const Row(children: [
           FolioLogo(size: 28),
@@ -870,8 +1057,11 @@ class _LibraryScreenState extends State<LibraryScreen> {
           Text('Folio', style: TextStyle(fontWeight: FontWeight.w800)),
         ]),
         actions: [
+          // PDF quick icon stays top-right (1.5.0): one tap, pick a
+          // PDF, straight into Edit PDF. Settings moved to the
+          // bottom navigation.
           Pressable(
-              key: _pdfKey,
+              key: widget.pdfKey,
               scale: 0.88,
               child: IconButton(
                   onPressed: () async {
@@ -885,40 +1075,53 @@ class _LibraryScreenState extends State<LibraryScreen> {
                   icon: const Icon(Icons.picture_as_pdf_outlined),
                   tooltip: strings.openPdf)),
           Pressable(
-              key: _importKey,
+              key: widget.importKey,
               scale: 0.88,
               child: IconButton(
                   onPressed: _import,
                   icon: const Icon(Icons.file_upload_outlined),
                   tooltip: strings.import)),
-          Pressable(
-              key: _settingsKey,
-              scale: 0.88,
-              child: IconButton(
-                  onPressed: _settings,
-                  icon: const Icon(Icons.settings_outlined),
-                  tooltip: strings.settings)),
         ],
       ),
       floatingActionButton: Pressable(
-        key: _newKey,
+        key: widget.newKey,
         scale: 0.94,
         child: FloatingActionButton.extended(
-        onPressed: _newDoc,
-        backgroundColor: folioAccent,
-        foregroundColor: Colors.white,
-        icon: const Icon(Icons.add),
-        label: Text(strings.newDoc),
+          onPressed: _newDoc,
+          backgroundColor: folioAccent,
+          foregroundColor: Colors.white,
+          icon: const Icon(Icons.add),
+          label: Text(strings.newDoc),
         ),
       ),
       body: _loading
           ? const Center(child: CircularProgressIndicator())
           : Column(
               children: [
+                Builder(builder: (context) {
+                  final now = DateTime.now();
+                  final greeting = (now.month == 1 && now.day == 1)
+                      ? strings.greetingNewYear
+                      : now.hour < 12
+                          ? strings.greetingMorning
+                          : null;
+                  if (greeting == null) return const SizedBox.shrink();
+                  return Padding(
+                    padding: const EdgeInsets.fromLTRB(20, 4, 20, 0),
+                    child: Align(
+                      alignment: Alignment.centerLeft,
+                      child: Text(greeting,
+                          style: const TextStyle(
+                              fontSize: 15,
+                              fontWeight: FontWeight.w700,
+                              color: Color(0xFF636366))),
+                    ),
+                  );
+                }),
                 Padding(
                   padding: const EdgeInsets.fromLTRB(20, 8, 20, 14),
                   child: SearchBar(
-                    key: _searchKey,
+                    key: widget.searchKey,
                     hintText: strings.search,
                     leading: const Icon(Icons.search),
                     onChanged: (v) => setState(() => _query = v),
@@ -953,8 +1156,7 @@ class _LibraryScreenState extends State<LibraryScreen> {
                     ],
                   ),
                 ),
-                if (_filter == 'trash' &&
-                    _docs.any((d) => d.trashed))
+                if (_filter == 'trash' && _docs.any((d) => d.trashed))
                   Padding(
                     padding: const EdgeInsets.fromLTRB(20, 10, 20, 2),
                     child: Align(
@@ -997,88 +1199,102 @@ class _LibraryScreenState extends State<LibraryScreen> {
                                   child: Pressable(
                                     scale: 0.985,
                                     child: Card(
-                              margin: const EdgeInsets.only(bottom: 12),
-                              child: ListTile(
-                                contentPadding: const EdgeInsets.symmetric(
-                                    horizontal: 20, vertical: 12),
-                                leading: _DocThumbnail(doc: doc),
-                                title: Text(
-                                    doc.title.isEmpty ||
-                                            doc.title == 'Untitled'
-                                        ? strings.untitled
-                                        : doc.title,
-                                    maxLines: 1,
-                                    overflow: TextOverflow.ellipsis),
-                                subtitle: Text(
-                                    '${doc.author.isEmpty ? strings.noAuthor : doc.author} · ${date.day}/${date.month}/${date.year} · ${strings.wordsCount(wordCount(doc.body))}${doc.folder.isEmpty ? '' : ' · ${doc.folder}'}'),
-                                trailing: Row(
-                                  mainAxisSize: MainAxisSize.min,
-                                  children: [
-                                    AnimatedSwitcher(
-                                      duration: const Duration(
-                                          milliseconds: 260),
-                                      transitionBuilder: (child, anim) =>
-                                          ScaleTransition(
-                                              scale: anim, child: child),
-                                      child: doc.favourite
-                                          ? PopIn(
-                                              key: const ValueKey('star'),
-                                              child: Icon(Icons.star,
-                                                  color: folioAccent,
-                                                  size: 18))
-                                          : const SizedBox(
-                                              key: ValueKey('nostar'),
-                                              width: 0),
-                                    ),
-                                    PopupMenuButton<String>(
-                                      onSelected: (v) async {
-                                        if (v == 'duplicate') {
-                                          _duplicate(doc);
-                                        }
-                                        if (v == 'favourite') {
-                                          _toggleFavourite(doc);
-                                        }
-                                        if (v == 'folder') {
-                                          _moveToFolder(doc);
-                                        }
-                                        if (v == 'restore') {
-                                          await _animateOut(doc,
-                                              () async {
-                                            doc.trashed = false;
-                                            await widget.store
-                                                .save(doc);
-                                          });
-                                          _load();
-                                        }
-                                        if (v == 'delete') _delete(doc);
-                                      },
-                                      itemBuilder: (_) => [
-                                        PopupMenuItem(
-                                            value: 'favourite',
-                                            child: Text(doc.favourite
-                                                ? strings.removeFavourite
-                                                : strings.favourite)),
-                                        PopupMenuItem(
-                                            value: 'folder',
-                                            child: Text(strings.moveToFolder)),
-                                        PopupMenuItem(
-                                            value: 'duplicate',
-                                            child: Text(strings.duplicate)),
-                                        if (doc.trashed)
-                                          PopupMenuItem(
-                                              value: 'restore',
-                                              child: Text(strings.restore)),
-                                        PopupMenuItem(
-                                            value: 'delete',
-                                            child: Text(doc.trashed
-                                                ? strings.deleteForever
-                                                : strings.moveToTrash)),
-                                      ],
-                                    ),
-                                  ],
-                                ),
-                                onTap: () => _open(doc),
-                              ),
+                                      margin:
+                                          const EdgeInsets.only(bottom: 12),
+                                      child: ListTile(
+                                        contentPadding:
+                                            const EdgeInsets.symmetric(
+                                                horizontal: 20, vertical: 12),
+                                        leading: _DocThumbnail(doc: doc),
+                                        title: Text(
+                                            doc.title.isEmpty ||
+                                                    doc.title == 'Untitled'
+                                                ? strings.untitled
+                                                : doc.title,
+                                            maxLines: 1,
+                                            overflow: TextOverflow.ellipsis),
+                                        subtitle: Text(
+                                            '${doc.author.isEmpty ? strings.noAuthor : doc.author} · ${date.day}/${date.month}/${date.year} · ${strings.wordsCount(wordCount(doc.body))}${doc.folder.isEmpty ? '' : ' · ${doc.folder}'}'),
+                                        trailing: Row(
+                                          mainAxisSize: MainAxisSize.min,
+                                          children: [
+                                            AnimatedSwitcher(
+                                              duration: const Duration(
+                                                  milliseconds: 260),
+                                              transitionBuilder:
+                                                  (child, anim) =>
+                                                      ScaleTransition(
+                                                          scale: anim,
+                                                          child: child),
+                                              child: doc.favourite
+                                                  ? PopIn(
+                                                      key: const ValueKey(
+                                                          'star'),
+                                                      child: Icon(Icons.star,
+                                                          color: folioAccent,
+                                                          size: 18))
+                                                  : const SizedBox(
+                                                      key: ValueKey(
+                                                          'nostar'),
+                                                      width: 0),
+                                            ),
+                                            PopupMenuButton<String>(
+                                              onSelected: (v) async {
+                                                if (v == 'duplicate') {
+                                                  _duplicate(doc);
+                                                }
+                                                if (v == 'favourite') {
+                                                  _toggleFavourite(doc);
+                                                }
+                                                if (v == 'folder') {
+                                                  _moveToFolder(doc);
+                                                }
+                                                if (v == 'restore') {
+                                                  await _animateOut(doc,
+                                                      () async {
+                                                    doc.trashed = false;
+                                                    await widget.store
+                                                        .save(doc);
+                                                  });
+                                                  _load();
+                                                }
+                                                if (v == 'delete') {
+                                                  _delete(doc);
+                                                }
+                                              },
+                                              itemBuilder: (_) => [
+                                                PopupMenuItem(
+                                                    value: 'favourite',
+                                                    child: Text(doc.favourite
+                                                        ? strings
+                                                            .removeFavourite
+                                                        : strings.favourite)),
+                                                PopupMenuItem(
+                                                    value: 'folder',
+                                                    child: Text(strings
+                                                        .moveToFolder)),
+                                                PopupMenuItem(
+                                                    value: 'duplicate',
+                                                    child: Text(
+                                                        strings.duplicate)),
+                                                if (doc.trashed)
+                                                  PopupMenuItem(
+                                                      value: 'restore',
+                                                      child: Text(
+                                                          strings.restore)),
+                                                PopupMenuItem(
+                                                    value: 'delete',
+                                                    child: Text(doc.trashed
+                                                        ? strings
+                                                            .deleteForever
+                                                        : strings
+                                                            .moveToTrash)),
+                                              ],
+                                            ),
+                                          ],
+                                        ),
+                                        onTap: () => _open(doc),
+                                      ),
                                     ),
                                   ),
                                 ),
@@ -1089,23 +1305,6 @@ class _LibraryScreenState extends State<LibraryScreen> {
                 ),
               ],
             ),
-        ),
-        if (widget.tourActive)
-          TourOverlay(
-            strings: strings,
-            onDone: widget.onTourDone,
-            targets: [
-              TourTarget(_newKey, strings.tourTitle(0), strings.tourBody(0)),
-              TourTarget(
-                  _importKey, strings.tourTitle(1), strings.tourBody(1)),
-              TourTarget(_pdfKey, strings.tourTitle(2), strings.tourBody(2)),
-              TourTarget(
-                  _settingsKey, strings.tourTitle(3), strings.tourBody(3)),
-              TourTarget(
-                  _searchKey, strings.tourTitle(4), strings.tourBody(4)),
-            ],
-          ),
-      ],
     );
   }
 }
@@ -1193,653 +1392,6 @@ class _DocThumbnailState extends State<_DocThumbnail> {
     );
   }
 }
-
-/// Settings has its own full page (user requirement, Phase 2).
-/// 1.4.0: grouped Appearance / Writing / Export / Accessibility /
-/// Utility, every control wired to real behaviour and persisted.
-class SettingsScreen extends StatefulWidget {
-  final DocStore store;
-  final ThemeMode mode;
-  final ValueChanged<ThemeMode> onAppearance;
-  final String lang;
-  final ValueChanged<String> onLang;
-  final int docCount;
-  final ValueChanged<FolioSettings> onSettingsChanged;
-  final VoidCallback onReplayTour;
-  final VoidCallback onReplayOnboarding;
-  const SettingsScreen({
-    super.key,
-    required this.store,
-    required this.mode,
-    required this.onAppearance,
-    required this.lang,
-    required this.onLang,
-    required this.docCount,
-    required this.onSettingsChanged,
-    required this.onReplayTour,
-    required this.onReplayOnboarding,
-  });
-  @override
-  State<SettingsScreen> createState() => _SettingsScreenState();
-}
-
-class _SettingsScreenState extends State<SettingsScreen> {
-  late ThemeMode _mode;
-  late String _lang;
-  List<Map<String, dynamic>> _fonts = [];
-  List<Map<String, dynamic>> _templates = [];
-  int _exportDpi = 200;
-  int _storageBytes = 0;
-  FolioSettings _settings = FolioPrefs.current.copy();
-
-  FolioStrings get strings => FolioStrings(_lang);
-
-  @override
-  void initState() {
-    super.initState();
-    _mode = widget.mode;
-    _lang = widget.lang;
-    _load();
-  }
-
-  Future<void> _load() async {
-    final fonts = await widget.store.customFonts();
-    final templates = await widget.store.templates();
-    final meta = await widget.store.readMeta();
-    final storage = await widget.store.storageBytes();
-    if (!mounted) return;
-    setState(() {
-      _fonts = fonts;
-      _templates = templates;
-      _storageBytes = storage;
-      final dpi = (meta['exportDpi'] as num?)?.toInt() ?? 200;
-      _exportDpi = [150, 200, 300, 400].contains(dpi) ? dpi : 200;
-    });
-  }
-
-  void _update(void Function(FolioSettings) change) {
-    setState(() => change(_settings));
-    folioHaptic();
-    widget.onSettingsChanged(_settings.copy());
-  }
-
-  Future<void> _setExportDpi(int dpi) async {
-    setState(() => _exportDpi = dpi);
-    final meta = await widget.store.readMeta();
-    meta['exportDpi'] = dpi;
-    await widget.store.writeMeta(meta);
-  }
-
-  void _snack(String message) => ScaffoldMessenger.of(context)
-      .showSnackBar(SnackBar(content: Text(message)));
-
-  String _formatBytes(int bytes) {
-    if (bytes < 1024) return '$bytes B';
-    if (bytes < 1024 * 1024) return '${(bytes / 1024).toStringAsFixed(1)} KB';
-    return '${(bytes / (1024 * 1024)).toStringAsFixed(1)} MB';
-  }
-
-  Future<void> _addFont() async {
-    try {
-      final picked = await FolioFiles.pickFile();
-      if (picked == null) return;
-      final name = picked['name'] as String? ?? strings.font;
-      if (!RegExp(r'\.(ttf|otf)$', caseSensitive: false).hasMatch(name)) {
-        _snack(strings.chooseFontFile);
-        return;
-      }
-      await widget.store.addCustomFont(name, picked['bytes'] as Uint8List);
-      await _load();
-      if (mounted) showSuccessSnack(context, strings.fontAdded);
-    } catch (e) {
-      _snack(strings.fontImportFailed(e));
-    }
-  }
-
-  Future<void> _backupAll() async {
-    try {
-      final json = await widget.store.backupAllJson();
-      final bytes = Uint8List.fromList(utf8.encode(json));
-      const name = 'Folio-library-backup.json';
-      if (!mounted) return;
-      final action = await showModalBottomSheet<String>(
-        context: context,
-        backgroundColor: Colors.transparent,
-        sheetAnimationStyle: folioSheetAnimation,
-        builder: (context) => GlassSheet(
-          heading: strings.backupAll,
-          scrollable: false,
-          children: [
-            ListTile(
-              contentPadding: EdgeInsets.zero,
-              leading: const Icon(Icons.save_alt),
-              title: Text(strings.saveFileNamed(name)),
-              onTap: () => Navigator.pop(context, 'save'),
-            ),
-            ListTile(
-              contentPadding: EdgeInsets.zero,
-              leading: const Icon(Icons.share_outlined),
-              title: Text(strings.shareFileNamed(name)),
-              onTap: () => Navigator.pop(context, 'share'),
-            ),
-          ],
-        ),
-      );
-      if (action == 'save') {
-        final saved =
-            await FolioFiles.saveFile(name, 'application/json', bytes);
-        if (!mounted) return;
-        if (saved == null) {
-          _snack(strings.saveCancelled);
-        } else {
-          showSuccessSnack(context, strings.savedFileNamed(saved));
-        }
-      } else if (action == 'share') {
-        final ok =
-            await FolioFiles.shareFile(name, 'application/json', bytes);
-        if (!ok && mounted) _snack(strings.shareFailed);
-      }
-    } catch (e) {
-      _snack(strings.exportFailed(e));
-    }
-  }
-
-  Future<void> _restoreAll() async {
-    try {
-      final picked = await FolioFiles.pickFile();
-      if (picked == null) return;
-      final text = decodeTextBytes(picked['bytes'] as Uint8List);
-      final decoded = jsonDecode(text);
-      if (decoded is! Map<String, dynamic> ||
-          decoded['folioLibrary'] != 1 ||
-          decoded['docs'] is! List) {
-        _snack(strings.notLibraryBackup);
-        return;
-      }
-      final count = (decoded['docs'] as List).length;
-      if (!mounted) return;
-      final ok = await showDialog<bool>(
-        context: context,
-        builder: (context) => AlertDialog(
-          title: Text(strings.restoreAll),
-          content: Text(strings.restoreAllBody(count)),
-          actions: [
-            TextButton(
-                onPressed: () => Navigator.pop(context, false),
-                child: Text(strings.cancel)),
-            FilledButton(
-                onPressed: () => Navigator.pop(context, true),
-                child: Text(strings.restore)),
-          ],
-        ),
-      );
-      if (ok != true) return;
-      final restored = await widget.store.restoreAllJson(text);
-      if (restored < 0) {
-        _snack(strings.notLibraryBackup);
-        return;
-      }
-      // Restored settings apply immediately.
-      final meta = await widget.store.readMeta();
-      final settings = FolioSettings.fromMap(meta['settings'] is Map
-          ? Map<String, dynamic>.from(meta['settings'] as Map)
-          : null);
-      setState(() => _settings = settings);
-      widget.onSettingsChanged(settings.copy());
-      await _load();
-      if (mounted) showSuccessSnack(context, strings.restoredAll(restored));
-    } catch (e) {
-      _snack(strings.restoreFailed(e));
-    }
-  }
-
-  /// Animated capsule selector: the selected pill slides under the
-  /// labels (appearance / language), with press-scale + haptic.
-  Widget _capsule<T>({
-    required List<(T, String)> options,
-    required T selected,
-    required ValueChanged<T> onChanged,
-  }) {
-    final dark = Theme.of(context).brightness == Brightness.dark;
-    final index = options.indexWhere((o) => o.$1 == selected);
-    final alignX = options.length <= 1
-        ? 0.0
-        : -1 + 2 * (index < 0 ? 0 : index) / (options.length - 1);
-    return Container(
-      height: 48,
-      padding: const EdgeInsets.all(5),
-      decoration: BoxDecoration(
-        color: dark ? const Color(0xFF1C1C1E) : const Color(0xFFECECF0),
-        borderRadius: BorderRadius.circular(99),
-      ),
-      child: Stack(
-        children: [
-          AnimatedAlign(
-            alignment: Alignment(alignX, 0),
-            duration:
-                Duration(milliseconds: folioReducedMotion(context) ? 0 : 340),
-            curve: Curves.easeOutCubic,
-            child: FractionallySizedBox(
-              widthFactor: 1 / options.length,
-              heightFactor: 1,
-              child: Container(
-                decoration: BoxDecoration(
-                  color: dark
-                      ? Colors.white.withValues(alpha: 0.18)
-                      : const Color(0xFFDEDDE3),
-                  borderRadius: BorderRadius.circular(99),
-                ),
-              ),
-            ),
-          ),
-          Row(
-            children: [
-              for (final option in options)
-                Expanded(
-                  child: Pressable(
-                    scale: 0.95,
-                    onTap: () {
-                      if (option.$1 != selected) onChanged(option.$1);
-                    },
-                    child: Center(
-                      child: AnimatedDefaultTextStyle(
-                        duration: const Duration(milliseconds: 240),
-                        style: TextStyle(
-                          fontFamilyFallback: const ['Mala'],
-                          color: dark ? Colors.white : Colors.black,
-                          fontWeight: option.$1 == selected
-                              ? FontWeight.w700
-                              : FontWeight.w500,
-                        ),
-                        child: Text(option.$2,
-                            maxLines: 1, overflow: TextOverflow.ellipsis),
-                      ),
-                    ),
-                  ),
-                ),
-            ],
-          ),
-        ],
-      ),
-    );
-  }
-
-  int _sectionIndex = 0;
-
-  Widget _section(String title, List<Widget> children) {
-    return Entrance(
-        index: _sectionIndex++,
-        child: Padding(
-          padding: const EdgeInsets.only(bottom: 22),
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Padding(
-                padding: const EdgeInsets.only(left: 4, bottom: 8),
-                child: Text(title.toUpperCase(),
-                    style: const TextStyle(
-                        fontSize: 12,
-                        letterSpacing: 1.2,
-                        color: Color(0xFF636366),
-                        fontWeight: FontWeight.w700)),
-              ),
-              Glass(
-                radius: 26,
-                child: Column(children: children),
-              ),
-            ],
-          ),
-        ));
-  }
-
-  Widget _switch(String title, bool value, ValueChanged<bool> onChanged) {
-    return SwitchListTile(
-      title: Text(title),
-      value: value,
-      onChanged: (v) {
-        folioHaptic();
-        onChanged(v);
-      },
-    );
-  }
-
-  Widget _chips<T>(
-      String title, List<(T, String)> options, T selected,
-      ValueChanged<T> onChanged) {
-    return Padding(
-      padding: const EdgeInsets.fromLTRB(20, 12, 20, 12),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Text(title),
-          const SizedBox(height: 10),
-          Wrap(
-            spacing: 8,
-            runSpacing: 8,
-            children: [
-              for (final option in options)
-                Pressable(
-                  scale: 0.94,
-                  child: ChoiceChip(
-                    label: Text(option.$2),
-                    selected: selected == option.$1,
-                    onSelected: (_) => onChanged(option.$1),
-                  ),
-                ),
-            ],
-          ),
-        ],
-      ),
-    );
-  }
-
-  @override
-  Widget build(BuildContext context) {
-    _sectionIndex = 0;
-    return Scaffold(
-      appBar: AppBar(title: Text(strings.settings)),
-      body: ListView(
-        padding: const EdgeInsets.fromLTRB(20, 8, 20, 40),
-        children: [
-          Text(strings.settings,
-              style:
-                  const TextStyle(fontSize: 32, fontWeight: FontWeight.w800)),
-          const SizedBox(height: 20),
-          _section(strings.appearance, [
-            Padding(
-              padding: const EdgeInsets.fromLTRB(16, 16, 16, 8),
-              child: _capsule<ThemeMode>(
-                options: [
-                  (ThemeMode.system, strings.system),
-                  (ThemeMode.light, strings.white),
-                  (ThemeMode.dark, strings.dark),
-                ],
-                selected: _mode,
-                onChanged: (mode) {
-                  setState(() => _mode = mode);
-                  widget.onAppearance(mode);
-                },
-              ),
-            ),
-            Padding(
-              padding: const EdgeInsets.fromLTRB(16, 8, 16, 16),
-              child: _capsule<String>(
-                options: const [('en', 'English'), ('ml', 'മലയാളം')],
-                selected: _lang,
-                onChanged: (lang) {
-                  setState(() => _lang = lang);
-                  widget.onLang(lang);
-                },
-              ),
-            ),
-            Padding(
-              padding: const EdgeInsets.fromLTRB(20, 4, 20, 12),
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Text(strings.accentColour),
-                  const SizedBox(height: 10),
-                  Wrap(
-                    spacing: 10,
-                    children: [
-                      for (final hex in folioAccentChoices)
-                        Pressable(
-                          scale: 0.88,
-                          onTap: () =>
-                              _update((s) => s.accentHex = hex),
-                          child: AnimatedContainer(
-                            duration: const Duration(milliseconds: 240),
-                            width: 38,
-                            height: 38,
-                            decoration: BoxDecoration(
-                              color: Color(0xFF000000 |
-                                  int.parse(hex.substring(1), radix: 16)),
-                              shape: BoxShape.circle,
-                              border: Border.all(
-                                color: _settings.accentHex == hex
-                                    ? folioAccent
-                                    : Colors.black26,
-                                width: _settings.accentHex == hex ? 3 : 1,
-                              ),
-                            ),
-                            child: _settings.accentHex == hex
-                                ? const Icon(Icons.check,
-                                    size: 18, color: Colors.white)
-                                : null,
-                          ),
-                        ),
-                    ],
-                  ),
-                ],
-              ),
-            ),
-            _chips<double>(
-              strings.appTextSize,
-              [
-                (0.9, strings.sizeSmall),
-                (1.0, strings.sizeNormal),
-                (1.15, strings.sizeLarge),
-                (1.3, strings.sizeExtraLarge),
-              ],
-              _settings.appFontScale,
-              (v) => _update((s) => s.appFontScale = v),
-            ),
-            _switch(strings.reduceBlur, _settings.reduceBlur,
-                (v) => _update((s) => s.reduceBlur = v)),
-          ]),
-          _section(strings.writing, [
-            _chips<String>(
-              strings.defaultTemplate,
-              [
-                ('', strings.none),
-                for (final t in _templates)
-                  (t['name'] as String? ?? '', t['name'] as String? ?? ''),
-              ],
-              _settings.defaultTemplate,
-              (v) => _update((s) => s.defaultTemplate = v),
-            ),
-            _switch(strings.autosave, _settings.autosave,
-                (v) => _update((s) => s.autosave = v)),
-            _chips<double>(
-              strings.autosaveInterval,
-              const [(0.5, '0.5s'), (2.0, '2s'), (5.0, '5s')],
-              _settings.autosaveSeconds,
-              (v) => _update((s) => s.autosaveSeconds = v),
-            ),
-            _switch(strings.focusDefault, _settings.focusDefault,
-                (v) => _update((s) => s.focusDefault = v)),
-            _switch(strings.typewriterDefault, _settings.typewriterDefault,
-                (v) => _update((s) => s.typewriterDefault = v)),
-            _switch(strings.markdownDefault, _settings.markdownDefault,
-                (v) => _update((s) => s.markdownDefault = v)),
-          ]),
-          _section(strings.export, [
-            _chips<int>(
-              strings.exportQuality,
-              [
-                for (final dpi in const [150, 200, 300, 400])
-                  (dpi, '${strings.qualityName(dpi)} · $dpi DPI'),
-              ],
-              _exportDpi,
-              _setExportDpi,
-            ),
-            _chips<String>(
-              strings.defaultExport,
-              [
-                ('pdf', strings.printablePdf),
-                ('pdfSearchable', strings.searchablePdf),
-                ('print', strings.print),
-                ('txt', strings.exportTxt),
-                ('backup', strings.backUpProject),
-              ],
-              _settings.defaultExport,
-              (v) => _update((s) => s.defaultExport = v),
-            ),
-            _chips<String>(
-              strings.defaultPageSize,
-              [
-                for (final f in pageSizes.keys)
-                  (f, strings.pageFormatName(f)),
-              ],
-              _settings.defaultFormat,
-              (v) => _update((s) => s.defaultFormat = v),
-            ),
-            Padding(
-              padding: const EdgeInsets.fromLTRB(20, 8, 20, 12),
-              child: Row(children: [
-                Expanded(child: Text(strings.defaultMargin)),
-                Text('${_settings.defaultMargin.round()} pt'),
-                SizedBox(
-                  width: 160,
-                  child: Slider(
-                    value: _settings.defaultMargin,
-                    min: 32,
-                    max: 90,
-                    onChanged: (v) =>
-                        setState(() => _settings.defaultMargin = v),
-                    onChangeEnd: (v) =>
-                        _update((s) => s.defaultMargin = v),
-                  ),
-                ),
-              ]),
-            ),
-            _chips<String>(
-              strings.filenamePattern,
-              [
-                ('{title}', strings.filenameTitle),
-                ('{title} - Folio', strings.filenameTitleFolio),
-                ('{date} {title}', strings.filenameDateTitle),
-              ],
-              _settings.filenamePattern,
-              (v) => _update((s) => s.filenamePattern = v),
-            ),
-          ]),
-          _section(strings.accessibility, [
-            _switch(strings.largerText, _settings.largerText,
-                (v) => _update((s) => s.largerText = v)),
-            _switch(strings.highContrast, _settings.highContrast,
-                (v) => _update((s) => s.highContrast = v)),
-            _switch(strings.reduceMotion, _settings.reduceMotion,
-                (v) => _update((s) => s.reduceMotion = v)),
-            _switch(strings.reduceTransparency, _settings.reduceTransparency,
-                (v) => _update((s) => s.reduceTransparency = v)),
-            _switch(strings.largeTouchTargets, _settings.largeTouchTargets,
-                (v) => _update((s) => s.largeTouchTargets = v)),
-            _switch(strings.haptics, _settings.haptics,
-                (v) => _update((s) => s.haptics = v)),
-          ]),
-          _section(strings.utility, [
-            ListTile(
-              leading: const Icon(Icons.storage_outlined),
-              title: Text(strings.storage),
-              subtitle:
-                  Text(strings.storageUsed(_formatBytes(_storageBytes))),
-            ),
-            ListTile(
-              leading: const Icon(Icons.cleaning_services_outlined),
-              title: Text(strings.clearCache),
-              trailing: const Icon(Icons.chevron_right),
-              onTap: () async {
-                final freed = await widget.store.clearCache();
-                await _load();
-                if (mounted) {
-                  showSuccessSnack(
-                      context, strings.cacheCleared(_formatBytes(freed)));
-                }
-              },
-            ),
-            ListTile(
-              leading: const Icon(Icons.backup_outlined),
-              title: Text(strings.backupAll),
-              trailing: const Icon(Icons.chevron_right),
-              onTap: _backupAll,
-            ),
-            ListTile(
-              leading: const Icon(Icons.restore_outlined),
-              title: Text(strings.restoreAll),
-              trailing: const Icon(Icons.chevron_right),
-              onTap: _restoreAll,
-            ),
-            ListTile(
-              leading: const Icon(Icons.tour_outlined),
-              title: Text(strings.replayTour),
-              trailing: const Icon(Icons.chevron_right),
-              onTap: () {
-                Navigator.of(context).pop();
-                widget.onReplayTour();
-              },
-            ),
-            ListTile(
-              leading: const Icon(Icons.slideshow_outlined),
-              title: Text(strings.viewOnboarding),
-              trailing: const Icon(Icons.chevron_right),
-              onTap: () {
-                Navigator.of(context).pop();
-                widget.onReplayOnboarding();
-              },
-            ),
-          ]),
-          _section(strings.customFonts, [
-            if (_fonts.isEmpty)
-              ListTile(
-                  title: Text(strings.noCustomFonts),
-                  subtitle: Text(strings.importFontHint)),
-            for (final font in _fonts)
-              ListTile(
-                title: Text(font['name'] as String? ?? strings.font,
-                    style: TextStyle(
-                        fontFamily: font['key'] as String?, fontSize: 18)),
-                subtitle: Text(strings.availableInDesign),
-                trailing: IconButton(
-                  icon: const Icon(Icons.delete_outline),
-                  onPressed: () async {
-                    await widget.store
-                        .removeCustomFont(font['key'] as String);
-                    _load();
-                  },
-                ),
-              ),
-            ListTile(
-              leading: const Icon(Icons.add),
-              title: Text(strings.addCustomFontShort),
-              onTap: _addFont,
-            ),
-          ]),
-          _section(strings.templates, [
-            if (_templates.isEmpty)
-              ListTile(
-                  title: Text(strings.noSavedTemplates),
-                  subtitle: Text(strings.saveTemplateHint)),
-            for (final template in _templates)
-              ListTile(
-                title:
-                    Text(template['name'] as String? ?? strings.template),
-                trailing: IconButton(
-                  icon: const Icon(Icons.delete_outline),
-                  onPressed: () async {
-                    await widget.store
-                        .deleteTemplate(template['name'] as String);
-                    _load();
-                  },
-                ),
-              ),
-          ]),
-          _section(strings.about, [
-            ListTile(
-              leading: const FolioLogo(size: 30),
-              title: const Text('Folio — PDF Studio'),
-              subtitle: Text(strings.versionLabel('1.4.0')),
-              trailing: const Icon(Icons.chevron_right),
-              onTap: () => Navigator.of(context).push(folioRoute(
-                  AboutScreen(lang: _lang, docCount: widget.docCount))),
-            ),
-          ]),
-        ],
-      ),
-    );
-  }
-}
-
 
 class EditorScreen extends StatefulWidget {
   final DocStore store;

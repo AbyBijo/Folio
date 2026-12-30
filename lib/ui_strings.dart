@@ -376,6 +376,142 @@ class FolioStrings {
   String featureLine(int i) => _s('feature$i');
   String versionLabel(String v) => _f('versionLabel', {'v': v});
 
+  // 1.5.0 tools/settings
+  String get home => _s('home');
+  String get searchTools => _s('searchTools');
+  String get quickTools => _s('quickTools');
+  String get frequentTools => _s('frequentTools');
+  String get catOrganise => _s('catOrganise');
+  String get catConvert => _s('catConvert');
+  String get catEditMark => _s('catEditMark');
+  String get catOptimise => _s('catOptimise');
+  String get toolMerge => _s('toolMerge');
+  String get toolSplit => _s('toolSplit');
+  String get toolExtract => _s('toolExtract');
+  String get toolCompress => _s('toolCompress');
+  String get toolImagesPdf => _s('toolImagesPdf');
+  String get toolPdfImages => _s('toolPdfImages');
+  String get toolPageNumbers => _s('toolPageNumbers');
+  String get toolWatermark => _s('toolWatermark');
+  String get toolEditPdf => _s('toolEditPdf');
+  String get toolMergeInfo => _s('toolMergeInfo');
+  String get toolSplitInfo => _s('toolSplitInfo');
+  String get toolExtractInfo => _s('toolExtractInfo');
+  String get toolCompressInfo => _s('toolCompressInfo');
+  String get toolImagesPdfInfo => _s('toolImagesPdfInfo');
+  String get toolPdfImagesInfo => _s('toolPdfImagesInfo');
+  String get toolPageNumbersInfo => _s('toolPageNumbersInfo');
+  String get toolWatermarkInfo => _s('toolWatermarkInfo');
+  String get toolEditPdfInfo => _s('toolEditPdfInfo');
+  String get addToQuick => _s('addToQuick');
+  String get removeFromQuick => _s('removeFromQuick');
+  String get pinCategory => _s('pinCategory');
+  String get unpinCategory => _s('unpinCategory');
+  String get noToolsFound => _s('noToolsFound');
+  String get recentFiles => _s('recentFiles');
+  String get removedFromDevice => _s('removedFromDevice');
+  String get choosePdfs => _s('choosePdfs');
+  String get choosePdf => _s('choosePdf');
+  String get chooseImages => _s('chooseImages');
+  String get addMore => _s('addMore');
+  String get clearSelection => _s('clearSelection');
+  String get process => _s('process');
+  String get processing => _s('processing');
+  String get outputReady => _s('outputReady');
+  String get saveOutput => _s('saveOutput');
+  String get shareOutput => _s('shareOutput');
+  String toolFailed(Object e) => _f('toolFailed', {'e': e});
+  String get needTwoPdfs => _s('needTwoPdfs');
+  String get needOnePdf => _s('needOnePdf');
+  String get needImages => _s('needImages');
+  String get pagesLabel => _s('pagesLabel');
+  String get pageRangesHint => _s('pageRangesHint');
+  String get pagesHint => _s('pagesHint');
+  String get invalidPages => _s('invalidPages');
+  String get quality => _s('quality');
+  String get qualityFast => _s('qualityFast');
+  String get qualityBalanced => _s('qualityBalanced');
+  String get qualityBest => _s('qualityBest');
+  String get watermarkText => _s('watermarkText');
+  String get startNumber => _s('startNumber');
+  String get numberPosition => _s('numberPosition');
+  String get posBottom => _s('posBottom');
+  String get posTop => _s('posTop');
+  String get pageImageNote => _s('pageImageNote');
+  String filesChosen(Object n) => _f('filesChosen', {'n': n});
+  String lastUsed(Object when) => _f('lastUsed', {'when': when});
+  String usedTimes(Object n) => _f('usedTimes', {'n': n});
+  String get settingsSearch => _s('settingsSearch');
+  String get storageBackup => _s('storageBackup');
+  String get toolsSettings => _s('toolsSettings');
+  String get resetSection => _s('resetSection');
+  String get resetAllSettings => _s('resetAllSettings');
+  String get resetConfirmTitle => _s('resetConfirmTitle');
+  String get resetConfirmBody => _s('resetConfirmBody');
+  String get reset => _s('reset');
+  String get descAppearance => _s('descAppearance');
+  String get descWriting => _s('descWriting');
+  String get descExport => _s('descExport');
+  String get descTools => _s('descTools');
+  String get descAccessibility => _s('descAccessibility');
+  String get descStorage => _s('descStorage');
+  String get descAbout => _s('descAbout');
+  String get showFrequent => _s('showFrequent');
+  String get frequentThreshold => _s('frequentThreshold');
+  String get never => _s('never');
+  String get showQuick => _s('showQuick');
+  String get showFavouritesSection => _s('showFavouritesSection');
+  String get tileSize => _s('tileSize');
+  String get tileComfortable => _s('tileComfortable');
+  String get tileCompact => _s('tileCompact');
+  String get resetPinsOrder => _s('resetPinsOrder');
+  String get clearUsageHistory => _s('clearUsageHistory');
+  String get clearRecentFiles => _s('clearRecentFiles');
+  String get outputFolder => _s('outputFolder');
+  String get outputAskEachTime => _s('outputAskEachTime');
+  String get chooseFolder => _s('chooseFolder');
+  String get outputNaming => _s('outputNaming');
+  String get namingSuffix => _s('namingSuffix');
+  String get namingDate => _s('namingDate');
+  String get namingAsk => _s('namingAsk');
+  String get afterProcessing => _s('afterProcessing');
+  String get afterShow => _s('afterShow');
+  String get afterSave => _s('afterSave');
+  String get afterShare => _s('afterShare');
+  String get keepOriginal => _s('keepOriginal');
+  String get descKeepOriginal => _s('descKeepOriginal');
+  String get toolQualityDefault => _s('toolQualityDefault');
+  String get toolHaptics => _s('toolHaptics');
+  String get searchLanguage => _s('searchLanguage');
+  String get searchBoth => _s('searchBoth');
+  String get projectsCount => _s('projectsCount');
+  String get trashSize => _s('trashSize');
+  String get lastBackup => _s('lastBackup');
+  String get neverBackedUp => _s('neverBackedUp');
+  String get backupReminder => _s('backupReminder');
+  String get descBackupReminder => _s('descBackupReminder');
+  String get backupOldNote => _s('backupOldNote');
+  String get exportAllData => _s('exportAllData');
+  String get importAllData => _s('importAllData');
+  String get descExportAll => _s('descExportAll');
+  String get licence => _s('licence');
+  String get licenceSummary => _s('licenceSummary');
+  String get copyrightLine => _s('copyrightLine');
+  String get help => _s('help');
+  String get shortcuts => _s('shortcuts');
+  String get shortcutsBody => _s('shortcutsBody');
+  String get contactDeveloper => _s('contactDeveloper');
+  String get changedFromDefault => _s('changedFromDefault');
+  String get noSettingsFound => _s('noSettingsFound');
+  String get midnightPaper => _s('midnightPaper');
+  String get secretThemeUnlocked => _s('secretThemeUnlocked');
+  String get toolsEdition => _s('toolsEdition');
+  String get greetingNewYear => _s('greetingNewYear');
+  String get greetingMorning => _s('greetingMorning');
+  String get coinHeads => _s('coinHeads');
+  String get coinTails => _s('coinTails');
+  String get tapToFlipAgain => _s('tapToFlipAgain');
+
   static const Map<String, String> _en = {
     'library': 'Library',
     'search': 'Search documents',
@@ -591,7 +727,7 @@ class FolioStrings {
     'saveTemplateHint': 'Save one from Design in any document',
     'about': 'About',
     'aboutVersion':
-        'Version 1.4.0 · {docs} documents · Offline\nFonts: Lora, DM Sans, Noto Malayalam (SIL OFL 1.1)',
+        'Version 1.5.0 · {docs} documents · Offline\nFonts: Lora, DM Sans, Noto Malayalam (SIL OFL 1.1)',
     'openSourceLicenses': 'Open-source licenses',
     'viewOnboarding': 'View introduction again',
     'aboutDeveloper': 'About Developer',
@@ -614,15 +750,12 @@ class FolioStrings {
     'skip': 'Skip',
     'next': 'Next',
     'getStarted': 'Get started',
-    'onboardingTitle0': 'Write beautifully',
-    'onboardingBody0':
-        'Create documents in English and Malayalam. Everything is saved automatically, on your phone only.',
-    'onboardingTitle1': 'Design your cover',
-    'onboardingBody1':
-        'Themes, fonts, page size and a cover photo you can place, scale and crop — exactly as it will print.',
-    'onboardingTitle2': 'Edit and export PDFs',
-    'onboardingBody2':
-        'Open any PDF to reorder pages and annotate. Export a printable PDF, a searchable PDF, or print directly.',
+    'onboardingTitle0': 'Home: your documents',
+    'onboardingBody0': 'Write beautifully in English and Malayalam, design covers, and publish polished PDFs — fully offline.',
+    'onboardingTitle1': 'Tools: every utility',
+    'onboardingBody1': 'Merge, split, compress, watermark and more. Search tools, long-press for Quick, star favourites, pin categories.',
+    'onboardingTitle2': 'Settings: calmly organised',
+    'onboardingBody2': 'Appearance, Writing, Export, Tools, Accessibility, Storage and About — each its own clear page.',
     'pdfNoPages': 'This PDF has no pages',
     'pdfAtLeastOnePage': 'A PDF needs at least one page',
     'deletePageTitle': 'Delete page {n}?',
@@ -707,14 +840,14 @@ class FolioStrings {
     'chooseTheme': 'Choose your theme',
     'chooseThemeBody': 'You can change this anytime in Settings.',
     'appearanceUpdated': 'Appearance updated',
-    'tourTitle0': 'New document',
-    'tourBody0': 'Start a fresh page here.',
-    'tourTitle1': 'Import',
-    'tourBody1': 'Bring in text, Markdown, DOCX or a backup.',
-    'tourTitle2': 'Open PDF',
-    'tourBody2': 'Reorder, rotate and annotate any PDF.',
-    'tourTitle3': 'Settings',
-    'tourBody3': 'Theme, language, export and accessibility.',
+    'tourTitle0': 'Home',
+    'tourBody0': 'Your library lives here. New, import, search and the PDF quick icon stay on top.',
+    'tourTitle1': 'Tools',
+    'tourBody1': 'Square tiles, search, long-press for Quick, star for favourites, pin a category first.',
+    'tourTitle2': 'Settings',
+    'tourBody2': 'Every group has its own page, with search and plain descriptions.',
+    'tourTitle3': 'PDF quick icon',
+    'tourBody3': 'One tap: pick a PDF and edit it straight away.',
     'tourTitle4': 'Search & filters',
     'tourBody4': 'Find documents, favourites, folders and trash.',
     'writing': 'Writing',
@@ -765,6 +898,140 @@ class FolioStrings {
     'feature3': 'Printable and searchable PDF, print, TXT, backup',
     'feature4': 'Edit PDFs: pages, rotation, annotations',
     'versionLabel': 'Version {v}',
+    'home': 'Home',
+    'searchTools': 'Search tools',
+    'quickTools': 'Quick',
+    'frequentTools': 'Frequent',
+    'catOrganise': 'Organise',
+    'catConvert': 'Convert',
+    'catEditMark': 'Edit & mark',
+    'catOptimise': 'Optimise',
+    'toolMerge': 'Merge PDFs',
+    'toolSplit': 'Split PDF',
+    'toolExtract': 'Extract pages',
+    'toolCompress': 'Compress PDF',
+    'toolImagesPdf': 'Images to PDF',
+    'toolPdfImages': 'PDF to images',
+    'toolPageNumbers': 'Page numbers',
+    'toolWatermark': 'Watermark',
+    'toolEditPdf': 'Edit PDF',
+    'toolMergeInfo': 'Combine two or more PDFs into one, in the order you choose. Pages are rendered as images, so text in the merged copy is not selectable. Originals are never changed.',
+    'toolSplitInfo': 'Split one PDF into separate PDFs by page ranges, for example 1-3, 4-6. Each part is saved separately. Pages become images.',
+    'toolExtractInfo': 'Pick pages such as 1, 3, 5-7 and save them as one new PDF. Pages become images; the original stays untouched.',
+    'toolCompressInfo': 'Make a smaller copy by rendering pages at a lower quality. Best for sharing; fine detail may soften. The original is kept.',
+    'toolImagesPdfInfo': 'Turn images into a clean PDF, one image per page, in your chosen order.',
+    'toolPdfImagesInfo': 'Save every PDF page as an image file, ready to share or insert elsewhere.',
+    'toolPageNumbersInfo': 'Add page numbers to a copy of your PDF. Choose where they sit and the starting number. Pages become images.',
+    'toolWatermarkInfo': 'Stamp a diagonal word such as DRAFT across every page of a copy. The original is never changed.',
+    'toolEditPdfInfo': 'Open a PDF to reorder, rotate, delete pages and draw or highlight. The edited copy is page images, clearly labelled.',
+    'addToQuick': 'Add to Quick',
+    'removeFromQuick': 'Remove from Quick',
+    'pinCategory': 'Pin category',
+    'unpinCategory': 'Unpin category',
+    'noToolsFound': 'No tool matches that search.',
+    'recentFiles': 'Recent files',
+    'removedFromDevice': 'Removed from your device',
+    'choosePdfs': 'Choose PDFs',
+    'choosePdf': 'Choose a PDF',
+    'chooseImages': 'Choose images',
+    'addMore': 'Add more',
+    'clearSelection': 'Clear',
+    'process': 'Process',
+    'processing': 'Processing…',
+    'outputReady': 'Output ready',
+    'saveOutput': 'Save',
+    'shareOutput': 'Share',
+    'toolFailed': 'Tool failed: {e}',
+    'needTwoPdfs': 'Choose at least two PDFs to merge.',
+    'needOnePdf': 'Choose a PDF first.',
+    'needImages': 'Choose at least one image.',
+    'pagesLabel': 'Pages',
+    'pageRangesHint': 'e.g. 1-3, 4-6',
+    'pagesHint': 'e.g. 1, 3, 5-7',
+    'invalidPages': 'Those page numbers do not fit this PDF.',
+    'quality': 'Quality',
+    'qualityFast': 'Fast',
+    'qualityBalanced': 'Balanced',
+    'qualityBest': 'Best',
+    'watermarkText': 'Watermark word',
+    'startNumber': 'Starting number',
+    'numberPosition': 'Position',
+    'posBottom': 'Bottom',
+    'posTop': 'Top',
+    'pageImageNote': 'Output pages are images, so text is not selectable in the copy.',
+    'filesChosen': '{n} file(s) chosen',
+    'lastUsed': 'Last used {when}',
+    'usedTimes': 'Used {n} times',
+    'settingsSearch': 'Search settings',
+    'storageBackup': 'Storage & Backup',
+    'toolsSettings': 'Tools',
+    'resetSection': 'Reset this section',
+    'resetAllSettings': 'Reset all settings',
+    'resetConfirmTitle': 'Reset settings?',
+    'resetConfirmBody': 'Your documents are not touched. Only choices return to defaults.',
+    'reset': 'Reset',
+    'descAppearance': 'Theme, language, accent and text size.',
+    'descWriting': 'How new documents start and save.',
+    'descExport': 'Default format, quality and file names.',
+    'descTools': 'Frequent, Quick, favourites and output choices.',
+    'descAccessibility': 'Text, motion, contrast and touch.',
+    'descStorage': 'Space, cache, backup and moving your data.',
+    'descAbout': 'Version, licence, help and developer.',
+    'showFrequent': 'Show Frequent',
+    'frequentThreshold': 'Frequent after',
+    'never': 'Never',
+    'showQuick': 'Show Quick',
+    'showFavouritesSection': 'Show Favourites',
+    'tileSize': 'Tile size',
+    'tileComfortable': 'Comfortable',
+    'tileCompact': 'Compact',
+    'resetPinsOrder': 'Reset pins and category order',
+    'clearUsageHistory': 'Clear tool usage history',
+    'clearRecentFiles': 'Clear recent files',
+    'outputFolder': 'Output folder',
+    'outputAskEachTime': 'Ask every time',
+    'chooseFolder': 'Choose folder',
+    'outputNaming': 'Output naming',
+    'namingSuffix': 'Original + tool name',
+    'namingDate': 'Original + date',
+    'namingAsk': 'Ask every time',
+    'afterProcessing': 'After processing',
+    'afterShow': 'Show result',
+    'afterSave': 'Save straight away',
+    'afterShare': 'Open share sheet',
+    'keepOriginal': 'Keep original name suffix',
+    'descKeepOriginal': 'Outputs get a suffix so originals are never confused or replaced.',
+    'toolQualityDefault': 'Default tool quality',
+    'toolHaptics': 'Haptics on long-press and pin',
+    'searchLanguage': 'Tool search language',
+    'searchBoth': 'English + Malayalam',
+    'projectsCount': 'Projects',
+    'trashSize': 'Trash',
+    'lastBackup': 'Last backup',
+    'neverBackedUp': 'Never',
+    'backupReminder': 'Backup reminder',
+    'descBackupReminder': 'A gentle note in Storage & Backup when your last backup is old.',
+    'backupOldNote': 'Your last backup is over a week old.',
+    'exportAllData': 'Export all data',
+    'importAllData': 'Import all data',
+    'descExportAll': 'Projects, templates and settings in one file, for moving to a new install.',
+    'licence': 'Licence',
+    'licenceSummary': 'Folio is free and open source under AGPL-3.0. Anyone may use and improve it. If you distribute it or run it as a service, credit Aby Bijo and publish your source under the same licence.',
+    'copyrightLine': '© 2026 Aby Bijo',
+    'help': 'Help',
+    'shortcuts': 'Shortcuts',
+    'shortcutsBody': 'Long-press a tool tile for Quick. Star a tool to favourite it. Pin a category to keep it first.',
+    'contactDeveloper': 'Contact developer',
+    'changedFromDefault': 'Changed from default',
+    'noSettingsFound': 'No setting matches that search.',
+    'midnightPaper': 'Midnight Paper',
+    'secretThemeUnlocked': 'Secret theme unlocked: Midnight Paper',
+    'toolsEdition': 'Folio v1.5 — Tools Edition',
+    'greetingNewYear': 'Happy New Year',
+    'greetingMorning': 'Good morning',
+    'coinHeads': 'Lion',
+    'coinTails': 'Folio',
+    'tapToFlipAgain': 'Tap to flip again',
   };
 
   static const Map<String, String> _ml = {
@@ -984,7 +1251,7 @@ class FolioStrings {
     'saveTemplateHint': 'ഏതെങ്കിലും രേഖയിലെ രൂപകൽപ്പനയിൽ നിന്ന് സംരക്ഷിക്കുക',
     'about': 'കുറിച്ച്',
     'aboutVersion':
-        'പതിപ്പ് 1.4.0 · {docs} രേഖകൾ · ഓഫ്‌ലൈൻ\nഫോണ്ടുകൾ: Lora, DM Sans, Noto Malayalam (SIL OFL 1.1)',
+        'പതിപ്പ് 1.5.0 · {docs} രേഖകൾ · ഓഫ്‌ലൈൻ\nഫോണ്ടുകൾ: Lora, DM Sans, Noto Malayalam (SIL OFL 1.1)',
     'openSourceLicenses': 'ഓപ്പൺ സോഴ്‌സ് അനുമതികൾ',
     'viewOnboarding': 'ആമുഖം വീണ്ടും കാണുക',
     'aboutDeveloper': 'ഡെവലപ്പറെക്കുറിച്ച്',
@@ -1007,15 +1274,15 @@ class FolioStrings {
     'skip': 'ഒഴിവാക്കുക',
     'next': 'അടുത്തത്',
     'getStarted': 'തുടങ്ങുക',
-    'onboardingTitle0': 'മനോഹരമായി എഴുതുക',
+    'onboardingTitle0': 'ഹോം: നിങ്ങളുടെ രേഖകൾ',
     'onboardingBody0':
-        'ഇംഗ്ലീഷിലും മലയാളത്തിലും രേഖകൾ സൃഷ്ടിക്കുക. എല്ലാം നിങ്ങളുടെ ഫോണിൽ മാത്രം സ്വയമേവ സംരക്ഷിക്കപ്പെടും.',
-    'onboardingTitle1': 'കവർ രൂപകൽപ്പന ചെയ്യുക',
+        'ഇംഗ്ലീഷിലും മലയാളത്തിലും മനോഹരമായി എഴുതുക, കവറുകൾ രൂപകൽപ്പന ചെയ്യുക, മിനുക്കിയ PDF പ്രസിദ്ധീകരിക്കുക — പൂർണ്ണമായും ഓഫ്‌ലൈൻ.',
+    'onboardingTitle1': 'ഉപകരണങ്ങൾ: എല്ലാ സൗകര്യങ്ങളും',
     'onboardingBody1':
-        'പ്രമേയങ്ങൾ, ഫോണ്ടുകൾ, പേജ് വലുപ്പം, സ്ഥാനവും വലുപ്പവും മുറിക്കലും ക്രമീകരിക്കാവുന്ന കവർ ചിത്രം — അച്ചടിക്കുന്നതുപോലെ തന്നെ.',
-    'onboardingTitle2': 'PDF തിരുത്തുകയും കയറ്റുമതി ചെയ്യുകയും ചെയ്യുക',
+        'ചേർക്കുക, വിഭജിക്കുക, ചുരുക്കുക, വാട്ടർമാർക്ക് എന്നിവയും കൂടുതലും. തിരയുക, Quick-നായി ദീർഘ സ്പർശം, പ്രിയപ്പെട്ടവയ്ക്ക് നക്ഷത്രം, വിഭാഗങ്ങൾ പിൻ ചെയ്യുക.',
+    'onboardingTitle2': 'ക്രമീകരണങ്ങൾ: ശാന്തമായി ക്രമീകരിച്ചത്',
     'onboardingBody2':
-        'പേജുകൾ പുനഃക്രമീകരിക്കാനും കുറിപ്പുകൾ ചേർക്കാനും ഏത് PDF-യും തുറക്കുക. അച്ചടിക്കാവുന്ന PDF, തിരയാവുന്ന PDF എന്നിവ കയറ്റുമതി ചെയ്യുക, അല്ലെങ്കിൽ നേരിട്ട് അച്ചടിക്കുക.',
+        'രൂപഭാവം, എഴുത്ത്, കയറ്റുമതി, ഉപകരണങ്ങൾ, പ്രവേശനക്ഷമത, സംഭരണം, കുറിച്ച് — ഓരോന്നിനും സ്വന്തം വ്യക്തമായ പേജ്.',
     'pdfNoPages': 'ഈ PDF-ൽ പേജുകളില്ല',
     'pdfAtLeastOnePage': 'PDF-ന് കുറഞ്ഞത് ഒരു പേജെങ്കിലും വേണം',
     'deletePageTitle': '{n}-ാം പേജ് ഇല്ലാതാക്കണോ?',
@@ -1100,14 +1367,14 @@ class FolioStrings {
     'chooseTheme': 'നിങ്ങളുടെ പ്രമേയം തിരഞ്ഞെടുക്കുക',
     'chooseThemeBody': 'ക്രമീകരണങ്ങളിൽ എപ്പോൾ വേണമെങ്കിലും ഇത് മാറ്റാം.',
     'appearanceUpdated': 'രൂപഭാവം മാറ്റി',
-    'tourTitle0': 'പുതിയ രേഖ',
-    'tourBody0': 'ഇവിടെ പുതിയ പേജ് തുടങ്ങുക.',
-    'tourTitle1': 'ഇറക്കുമതി ചെയ്യുക',
-    'tourBody1': 'വാചകം, Markdown, DOCX അല്ലെങ്കിൽ ബാക്കപ്പ് കൊണ്ടുവരിക.',
-    'tourTitle2': 'PDF തുറക്കുക',
-    'tourBody2': 'ഏത് PDF-യുടെയും പേജുകൾ മാറ്റുകയും കുറിപ്പുകൾ ചേർക്കുകയും ചെയ്യുക.',
-    'tourTitle3': 'ക്രമീകരണങ്ങൾ',
-    'tourBody3': 'പ്രമേയം, ഭാഷ, കയറ്റുമതി, പ്രവേശനക്ഷമത.',
+    'tourTitle0': 'ഹോം',
+    'tourBody0': 'നിങ്ങളുടെ ലൈബ്രറി ഇവിടെയാണ്. പുതിയത്, ഇറക്കുമതി, തിരയൽ, PDF ഐക്കൺ എന്നിവ മുകളിൽ തുടരും.',
+    'tourTitle1': 'ഉപകരണങ്ങൾ',
+    'tourBody1': 'ചതുര ടൈലുകൾ, തിരയൽ, Quick-നായി ദീർഘ സ്പർശം, പ്രിയപ്പെട്ടവയ്ക്ക് നക്ഷത്രം, വിഭാഗം പിൻ ചെയ്യുക.',
+    'tourTitle2': 'ക്രമീകരണങ്ങൾ',
+    'tourBody2': 'ഓരോ ഗ്രൂപ്പിനും സ്വന്തം പേജ്, തിരയലും ലളിതമായ വിവരണങ്ങളും സഹിതം.',
+    'tourTitle3': 'PDF വേഗ ഐക്കൺ',
+    'tourBody3': 'ഒരു സ്പർശം: PDF തിരഞ്ഞെടുത്ത് ഉടൻ തിരുത്തുക.',
     'tourTitle4': 'തിരയലും ഫിൽട്ടറുകളും',
     'tourBody4': 'രേഖകൾ, പ്രിയപ്പെട്ടവ, ഫോൾഡറുകൾ, ചവറ്റുകുട്ട എന്നിവ കണ്ടെത്തുക.',
     'writing': 'എഴുത്ത്',
@@ -1158,5 +1425,139 @@ class FolioStrings {
     'feature3': 'അച്ചടിക്കാവുന്നതും തിരയാവുന്നതുമായ PDF, അച്ചടി, TXT, ബാക്കപ്പ്',
     'feature4': 'PDF തിരുത്തുക: പേജുകൾ, തിരിക്കൽ, കുറിപ്പുകൾ',
     'versionLabel': 'പതിപ്പ് {v}',
+    'home': 'ഹോം',
+    'searchTools': 'ഉപകരണങ്ങൾ തിരയുക',
+    'quickTools': 'വേഗത്തിൽ',
+    'frequentTools': 'പതിവ്',
+    'catOrganise': 'ക്രമീകരിക്കുക',
+    'catConvert': 'മാറ്റുക',
+    'catEditMark': 'തിരുത്തലും അടയാളവും',
+    'catOptimise': 'ചുരുക്കുക',
+    'toolMerge': 'PDF-കൾ ചേർക്കുക',
+    'toolSplit': 'PDF വിഭജിക്കുക',
+    'toolExtract': 'പേജുകൾ എടുക്കുക',
+    'toolCompress': 'PDF ചുരുക്കുക',
+    'toolImagesPdf': 'ചിത്രങ്ങൾ PDF ആക്കുക',
+    'toolPdfImages': 'PDF ചിത്രങ്ങളാക്കുക',
+    'toolPageNumbers': 'പേജ് നമ്പറുകൾ',
+    'toolWatermark': 'വാട്ടർമാർക്ക്',
+    'toolEditPdf': 'PDF തിരുത്തുക',
+    'toolMergeInfo': 'രണ്ടോ അതിലധികമോ PDF-കൾ നിങ്ങൾ തിരഞ്ഞെടുക്കുന്ന ക്രമത്തിൽ ഒന്നാക്കുക. പേജുകൾ ചിത്രങ്ങളായി മാറുന്നതിനാൽ ചേർത്ത പകർപ്പിലെ വാചകം തിരഞ്ഞെടുക്കാനാവില്ല. യഥാർത്ഥ ഫയലുകൾ മാറില്ല.',
+    'toolSplitInfo': 'പേജ് പരിധികൾ പ്രകാരം ഒരു PDF വേർതിരിക്കുക, ഉദാ. 1-3, 4-6. ഓരോ ഭാഗവും വെവ്വേറെ സൂക്ഷിക്കും. പേജുകൾ ചിത്രങ്ങളാകും.',
+    'toolExtractInfo': '1, 3, 5-7 പോലെ പേജുകൾ തിരഞ്ഞെടുത്ത് പുതിയ PDF ആയി സൂക്ഷിക്കുക. പേജുകൾ ചിത്രങ്ങളാകും; യഥാർത്ഥം മാറില്ല.',
+    'toolCompressInfo': 'കുറഞ്ഞ ഗുണമേന്മയിൽ പേജുകൾ വരച്ച് ചെറിയ പകർപ്പ് ഉണ്ടാക്കുക. പങ്കിടാൻ നല്ലത്; സൂക്ഷ്മ വിവരങ്ങൾ മങ്ങിയേക്കാം. യഥാർത്ഥം നിലനിൽക്കും.',
+    'toolImagesPdfInfo': 'ചിത്രങ്ങളെ വൃത്തിയുള്ള PDF ആക്കുക, ഒരു പേജിൽ ഒരു ചിത്രം, നിങ്ങളുടെ ക്രമത്തിൽ.',
+    'toolPdfImagesInfo': 'ഓരോ PDF പേജും ചിത്ര ഫയലായി സൂക്ഷിക്കുക, പങ്കിടാനോ മറ്റിടത്ത് ചേർക്കാനോ തയ്യാർ.',
+    'toolPageNumbersInfo': 'നിങ്ങളുടെ PDF-യുടെ പകർപ്പിൽ പേജ് നമ്പറുകൾ ചേർക്കുക. സ്ഥാനവും തുടക്ക നമ്പറും തിരഞ്ഞെടുക്കുക. പേജുകൾ ചിത്രങ്ങളാകും.',
+    'toolWatermarkInfo': 'DRAFT പോലുള്ള വാക്ക് പകർപ്പിന്റെ എല്ലാ പേജിലും ചരിച്ച് പതിപ്പിക്കുക. യഥാർത്ഥം ഒരിക്കലും മാറില്ല.',
+    'toolEditPdfInfo': 'പേജുകൾ മാറ്റാനും തിരിക്കാനും നീക്കാനും വരയ്ക്കാനും PDF തുറക്കുക. തിരുത്തിയ പകർപ്പ് പേജ് ചിത്രങ്ങളാണ്, വ്യക്തമായി അടയാളപ്പെടുത്തിയിരിക്കുന്നു.',
+    'addToQuick': 'Quick-ലേക്ക് ചേർക്കുക',
+    'removeFromQuick': 'Quick-ൽ നിന്ന് നീക്കുക',
+    'pinCategory': 'വിഭാഗം പിൻ ചെയ്യുക',
+    'unpinCategory': 'പിൻ നീക്കുക',
+    'noToolsFound': 'ആ തിരയലിന് ഉപകരണമില്ല.',
+    'recentFiles': 'സമീപകാല ഫയലുകൾ',
+    'removedFromDevice': 'നിങ്ങളുടെ ഉപകരണത്തിൽ നിന്ന് നീക്കം ചെയ്തു',
+    'choosePdfs': 'PDF-കൾ തിരഞ്ഞെടുക്കുക',
+    'choosePdf': 'PDF തിരഞ്ഞെടുക്കുക',
+    'chooseImages': 'ചിത്രങ്ങൾ തിരഞ്ഞെടുക്കുക',
+    'addMore': 'കൂടുതൽ ചേർക്കുക',
+    'clearSelection': 'മായ്ക്കുക',
+    'process': 'പ്രോസസ്സ് ചെയ്യുക',
+    'processing': 'പ്രോസസ്സ് ചെയ്യുന്നു…',
+    'outputReady': 'ഫലം തയ്യാറാണ്',
+    'saveOutput': 'സൂക്ഷിക്കുക',
+    'shareOutput': 'പങ്കിടുക',
+    'toolFailed': 'ഉപകരണം പരാജയപ്പെട്ടു: {e}',
+    'needTwoPdfs': 'ചേർക്കാൻ കുറഞ്ഞത് രണ്ട് PDF എങ്കിലും തിരഞ്ഞെടുക്കുക.',
+    'needOnePdf': 'ആദ്യം PDF തിരഞ്ഞെടുക്കുക.',
+    'needImages': 'കുറഞ്ഞത് ഒരു ചിത്രമെങ്കിലും തിരഞ്ഞെടുക്കുക.',
+    'pagesLabel': 'പേജുകൾ',
+    'pageRangesHint': 'ഉദാ. 1-3, 4-6',
+    'pagesHint': 'ഉദാ. 1, 3, 5-7',
+    'invalidPages': 'ആ പേജ് നമ്പറുകൾ ഈ PDF-ന് ചേരില്ല.',
+    'quality': 'ഗുണമേന്മ',
+    'qualityFast': 'വേഗം',
+    'qualityBalanced': 'സന്തുലിതം',
+    'qualityBest': 'മികച്ചത്',
+    'watermarkText': 'വാട്ടർമാർക്ക് വാക്ക്',
+    'startNumber': 'തുടക്ക നമ്പർ',
+    'numberPosition': 'സ്ഥാനം',
+    'posBottom': 'താഴെ',
+    'posTop': 'മുകളിൽ',
+    'pageImageNote': 'ഫല പേജുകൾ ചിത്രങ്ങളാണ്, അതിനാൽ പകർപ്പിലെ വാചകം തിരഞ്ഞെടുക്കാനാവില്ല.',
+    'filesChosen': '{n} ഫയൽ തിരഞ്ഞെടുത്തു',
+    'lastUsed': 'അവസാനം ഉപയോഗിച്ചത് {when}',
+    'usedTimes': '{n} തവണ ഉപയോഗിച്ചു',
+    'settingsSearch': 'ക്രമീകരണങ്ങൾ തിരയുക',
+    'storageBackup': 'സംഭരണവും ബാക്കപ്പും',
+    'toolsSettings': 'ഉപകരണങ്ങൾ',
+    'resetSection': 'ഈ വിഭാഗം പുനഃസജ്ജമാക്കുക',
+    'resetAllSettings': 'എല്ലാ ക്രമീകരണങ്ങളും പുനഃസജ്ജമാക്കുക',
+    'resetConfirmTitle': 'ക്രമീകരണങ്ങൾ പുനഃസജ്ജമാക്കണോ?',
+    'resetConfirmBody': 'നിങ്ങളുടെ രേഖകൾ തൊടില്ല. തിരഞ്ഞെടുപ്പുകൾ മാത്രം സ്ഥിരസ്ഥിതിയിലേക്ക് മടങ്ങും.',
+    'reset': 'പുനഃസജ്ജമാക്കുക',
+    'descAppearance': 'പ്രമേയം, ഭാഷ, നിറം, വാചക വലുപ്പം.',
+    'descWriting': 'പുതിയ രേഖകൾ എങ്ങനെ തുടങ്ങുകയും സൂക്ഷിക്കുകയും ചെയ്യുന്നു.',
+    'descExport': 'സ്ഥിര രൂപം, ഗുണമേന്മ, ഫയൽ പേരുകൾ.',
+    'descTools': 'പതിവ്, Quick, പ്രിയപ്പെട്ടവ, ഫല തിരഞ്ഞെടുപ്പുകൾ.',
+    'descAccessibility': 'വാചകം, ചലനം, വ്യത്യാസം, സ്പർശം.',
+    'descStorage': 'സ്ഥലം, കാഷെ, ബാക്കപ്പ്, ഡാറ്റ മാറ്റൽ.',
+    'descAbout': 'പതിപ്പ്, ലൈസൻസ്, സഹായം, നിർമ്മാതാവ്.',
+    'showFrequent': 'പതിവ് കാണിക്കുക',
+    'frequentThreshold': 'പതിവ് ആകുന്നത്',
+    'never': 'ഒരിക്കലുമില്ല',
+    'showQuick': 'Quick കാണിക്കുക',
+    'showFavouritesSection': 'പ്രിയപ്പെട്ടവ കാണിക്കുക',
+    'tileSize': 'ടൈൽ വലുപ്പം',
+    'tileComfortable': 'സുഖകരം',
+    'tileCompact': 'ചെറുത്',
+    'resetPinsOrder': 'പിന്നുകളും വിഭാഗ ക്രമവും പുനഃസജ്ജമാക്കുക',
+    'clearUsageHistory': 'ഉപകരണ ഉപയോഗ ചരിത്രം മായ്ക്കുക',
+    'clearRecentFiles': 'സമീപകാല ഫയലുകൾ മായ്ക്കുക',
+    'outputFolder': 'ഫല ഫോൾഡർ',
+    'outputAskEachTime': 'ഓരോ തവണയും ചോദിക്കുക',
+    'chooseFolder': 'ഫോൾഡർ തിരഞ്ഞെടുക്കുക',
+    'outputNaming': 'ഫല നാമകരണം',
+    'namingSuffix': 'യഥാർത്ഥം + ഉപകരണ പേര്',
+    'namingDate': 'യഥാർത്ഥം + തീയതി',
+    'namingAsk': 'ഓരോ തവണയും ചോദിക്കുക',
+    'afterProcessing': 'പ്രോസസ്സിന് ശേഷം',
+    'afterShow': 'ഫലം കാണിക്കുക',
+    'afterSave': 'ഉടൻ സൂക്ഷിക്കുക',
+    'afterShare': 'പങ്കിടൽ തുറക്കുക',
+    'keepOriginal': 'യഥാർത്ഥ പേരിൽ പ്രത്യയം ചേർക്കുക',
+    'descKeepOriginal': 'യഥാർത്ഥങ്ങളുമായി ആശയക്കുഴപ്പമോ മാറ്റമോ ഉണ്ടാകാതിരിക്കാൻ ഫലങ്ങൾക്ക് പ്രത്യയം ചേർക്കും.',
+    'toolQualityDefault': 'സ്ഥിര ഉപകരണ ഗുണമേന്മ',
+    'toolHaptics': 'ദീർഘ സ്പർശത്തിലും പിന്നിലും പ്രതികരണം',
+    'searchLanguage': 'ഉപകരണ തിരയൽ ഭാഷ',
+    'searchBoth': 'ഇംഗ്ലീഷ് + മലയാളം',
+    'projectsCount': 'പ്രോജക്റ്റുകൾ',
+    'trashSize': 'ചവറ്റുകുട്ട',
+    'lastBackup': 'അവസാന ബാക്കപ്പ്',
+    'neverBackedUp': 'ഒരിക്കലുമില്ല',
+    'backupReminder': 'ബാക്കപ്പ് ഓർമ്മപ്പെടുത്തൽ',
+    'descBackupReminder': 'അവസാന ബാക്കപ്പ് പഴയതാകുമ്പോൾ സംഭരണത്തിൽ സൗമ്യമായ കുറിപ്പ്.',
+    'backupOldNote': 'നിങ്ങളുടെ അവസാന ബാക്കപ്പിന് ഒരാഴ്ചയിലധികം പഴക്കമുണ്ട്.',
+    'exportAllData': 'എല്ലാ ഡാറ്റയും കയറ്റുമതി ചെയ്യുക',
+    'importAllData': 'എല്ലാ ഡാറ്റയും ഇറക്കുമതി ചെയ്യുക',
+    'descExportAll': 'പ്രോജക്റ്റുകളും ടെംപ്ലേറ്റുകളും ക്രമീകരണങ്ങളും ഒരൊറ്റ ഫയലിൽ, പുതിയ ഇൻസ്റ്റാളിലേക്ക് മാറാൻ.',
+    'licence': 'ലൈസൻസ്',
+    'licenceSummary': 'Folio AGPL-3.0 പ്രകാരം സൗജന്യവും തുറന്ന ഉറവിടവുമാണ്. ആർക്കും ഉപയോഗിക്കാനും മെച്ചപ്പെടുത്താനും കഴിയും. വിതരണം ചെയ്യുകയോ സേവനമായി നടത്തുകയോ ചെയ്താൽ Aby Bijo-യെ ക്രെഡിറ്റ് ചെയ്യുകയും ഉറവിടം അതേ ലൈസൻസിൽ പ്രസിദ്ധീകരിക്കുകയും ചെയ്യുക.',
+    'copyrightLine': '© 2026 Aby Bijo',
+    'help': 'സഹായം',
+    'shortcuts': 'കുറുക്കുവഴികൾ',
+    'shortcutsBody': 'Quick-നായി ടൈൽ ദീർഘമായി അമർത്തുക. പ്രിയപ്പെട്ടതാക്കാൻ നക്ഷത്രം ഇടുക. ആദ്യം നിലനിർത്താൻ വിഭാഗം പിൻ ചെയ്യുക.',
+    'contactDeveloper': 'നിർമ്മാതാവിനെ ബന്ധപ്പെടുക',
+    'changedFromDefault': 'സ്ഥിരസ്ഥിതിയിൽ നിന്ന് മാറി',
+    'noSettingsFound': 'ആ തിരയലിന് ക്രമീകരണമില്ല.',
+    'midnightPaper': 'മിഡ്നൈറ്റ് പേപ്പർ',
+    'secretThemeUnlocked': 'രഹസ്യ പ്രമേയം തുറന്നു: മിഡ്നൈറ്റ് പേപ്പർ',
+    'toolsEdition': 'Folio v1.5 — Tools Edition',
+    'greetingNewYear': 'പുതുവത്സരാശംസകൾ',
+    'greetingMorning': 'സുപ്രഭാതം',
+    'coinHeads': 'സിംഹം',
+    'coinTails': 'Folio',
+    'tapToFlipAgain': 'വീണ്ടും മറിക്കാൻ അമർത്തുക',
   };
 }
