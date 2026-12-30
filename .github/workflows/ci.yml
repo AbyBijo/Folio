@@ -44,41 +44,9 @@ jobs:
       - name: Test
         run: flutter test
 
-      - name: Build debug APK
-        run: flutter build apk --debug
-
-      - name: Rename debug APK
-        run: cp build/app/outputs/flutter-apk/app-debug.apk Folio-dev.apk
-
-      - name: Upload Folio-dev.apk
-        uses: actions/upload-artifact@v4
-        with:
-          name: Folio-dev
-          path: Folio-dev.apk
-          if-no-files-found: error
-          retention-days: 3
-
-      # Release-mode test APK (debug-signed, NOT production): lets the
-      # owner test release performance/behaviour before signing setup.
-      # Production releases use release.yml + android-release secrets.
-      - name: Build release test APK
-        env:
-          FOLIO_TEST_RELEASE: "1"
-        run: flutter build apk --release
-
-      - name: Rename release test APK
-        run: cp build/app/outputs/flutter-apk/app-release.apk Folio-release-test.apk
-
-      - name: Upload Folio-release-test.apk
-        uses: actions/upload-artifact@v4
-        with:
-          name: Folio-release-test
-          path: Folio-release-test.apk
-          if-no-files-found: error
-          retention-days: 3
-
-      # Phone release build: arm64-only, release mode, R8 minified —
-      # built the way a real release for the owner's phone is built.
+      # v1.5.0 development trials (owner instruction 2026-12-30): ONE
+      # standalone arm64-v8a release-mode artifact for phone testing.
+      # Not a release; release.yml is untouched and not triggered.
       - name: Build phone release APK (arm64)
         env:
           FOLIO_TEST_RELEASE: "1"
