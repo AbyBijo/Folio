@@ -48,4 +48,4 @@ Gradle build itself fails at `packageRelease` without
 `key.properties`.
 
 Debug builds use applicationId suffix `.dev`
-(`com.abybijo.folio.dev`) so they install beside the release app.
+(`com.folio.app.dev`) so they install beside the release app.
