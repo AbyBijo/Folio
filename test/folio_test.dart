@@ -14,6 +14,7 @@ import 'package:folio/settings.dart';
 import 'package:folio/tour.dart';
 import 'package:folio/writing.dart';
 import 'package:folio/text_utils.dart';
+import 'package:folio/tools.dart';
 import 'package:folio/ui_strings.dart';
 
 void main() {
@@ -589,5 +590,34 @@ Uint8List _pdfWithStream(List<int> stream) {
   final head = utf8.encode('%PDF-1.4\n1 0 obj\n<< /Length ${stream.length} >>\nstream\n');
   final tail = utf8.encode('\nendstream\nendobj\n%%EOF');
   return Uint8List.fromList([...head, ...stream, ...tail]);
-}
 
+  group('tools 1.5.0', () {
+    test('page spec parsing', () {
+      expect(parsePageSpec('1, 3, 5-7', 10), [0, 2, 4, 5, 6]);
+      expect(parsePageSpec('0', 10), isNull);
+      expect(parsePageSpec('11', 10), isNull);
+      expect(parsePageSpec('7-5', 10), isNull);
+      expect(parsePageSpec('', 10), isNull);
+      expect(parsePageSpec('a', 10), isNull);
+    });
+    test('page ranges parsing', () {
+      expect(parsePageRanges('1-3, 4-6', 10), [
+        [0, 1, 2],
+        [3, 4, 5]
+      ]);
+      expect(parsePageRanges('1-30', 10), isNull);
+    });
+    test('tool catalogue categories', () {
+      expect(folioTools.length, 9);
+      for (final t in folioTools) {
+        expect(folioToolCategories, contains(t.category));
+      }
+    });
+    test('settings tools defaults round-trip', () {
+      final back = FolioSettings.fromMap(FolioSettings().toMap());
+      expect(back.frequentThreshold, 3);
+      expect(back.toolQuality, 'balanced');
+      expect(back.eggsFound, isEmpty);
+    });
+  });
+}
