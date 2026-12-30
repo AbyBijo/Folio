@@ -5,7 +5,7 @@
 # code is AOT-compiled/tree-shaken by Flutter, not R8.
 
 # App activity (also referenced from the manifest).
--keep class com.abybijo.folio.MainActivity { *; }
+-keep class com.folio.app.MainActivity { *; }
 
 # Keep line numbers for readable release stack traces.
 -keepattributes SourceFile,LineNumberTable

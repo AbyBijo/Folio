@@ -22,7 +22,7 @@ val releaseStoreFile = keystoreProperties.getProperty("storeFile")
     ?.let { rootProject.file(it) }
 
 configure<ApplicationExtension> {
-    namespace = "com.abybijo.folio"
+    namespace = "com.folio.app"
     compileSdk = 37
     ndkVersion = flutter.ndkVersion
 
@@ -32,7 +32,7 @@ configure<ApplicationExtension> {
     }
 
     defaultConfig {
-        applicationId = "com.abybijo.folio"
+        applicationId = "com.folio.app"
         minSdk = 24
         targetSdk = 37
         versionCode = flutter.versionCode
