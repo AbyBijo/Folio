@@ -17,6 +17,7 @@ them.
 [![Flutter](https://img.shields.io/badge/Flutter-3.50.3-02569B)](https://flutter.dev)
 [![Malayalam](https://img.shields.io/badge/Malayalam-supported-ED5325)](#malayalam)
 [![Offline](https://img.shields.io/badge/offline-no%20account-2E7D32)](#privacy)
+[![License: AGPL-3.0](https://img.shields.io/badge/license-AGPL--3.0-ED5325)](LICENSE)
 
 [Website](https://abybijo.github.io/Folio/) · [Download](#download) ·
 [Features](#features) · [Screenshots](#screenshots) ·
@@ -45,6 +46,12 @@ them.
 
 ## Download
 
+> **v1.5.0 is in development** (Tools Edition, not yet released).
+> The download below is the current public release, v1.4.0. Note:
+> from v1.5.0 the application ID changes to `com.folio.app`, so it
+> will install beside v1.4.0 rather than updating over it — export
+> all data from the old app and import it in the new one.
+
 Get the latest build from
 [GitHub Releases](https://github.com/AbyBijo/Folio/releases/latest).
 Four APKs are published with every release, plus `sha256sums.txt`:
@@ -54,7 +61,7 @@ Four APKs are published with every release, plus `sha256sums.txt`:
 | [**Folio-phone-arm64.apk**](https://github.com/AbyBijo/Folio/releases/latest/download/Folio-phone-arm64.apk) | Release-signed | **Recommended.** Smallest download; for arm64 phones, which is nearly every modern Android phone. |
 | [Folio-universal.apk](https://github.com/AbyBijo/Folio/releases/latest/download/Folio-universal.apk) | Release-signed | All CPU architectures in one file. Use this if the arm64 build will not install on your device. |
 | [Folio-release-test.apk](https://github.com/AbyBijo/Folio/releases/latest/download/Folio-release-test.apk) | Debug-signed test build | Release-mode performance for testing only. Not for everyday use; it cannot update over (or be updated by) the signed builds. |
-| [Folio-dev.apk](https://github.com/AbyBijo/Folio/releases/latest/download/Folio-dev.apk) | Debug build | Development build. Installs beside the release app as `com.abybijo.folio.dev`. |
+| [Folio-dev.apk](https://github.com/AbyBijo/Folio/releases/latest/download/Folio-dev.apk) | Debug build | Development build. Installs beside the release app as `com.folio.app.dev`. |
 
 The source code archives (`.zip` / `.tar.gz`) on each release are
 added automatically by GitHub.
@@ -111,6 +118,19 @@ sha256sum -c sha256sums.txt
 - Preview with measured pagination — no half-cut lines — and
   jump-to-page.
 
+### Tools (v1.5.0, in development)
+
+Bottom navigation: **Home · Tools · Settings**. The Tools tab is a
+searchable grid of square tiles in pinned categories, with Quick
+(long-press), Frequent (earned after repeated use) and Favourites
+(star) stashes. Phase 1 tools, all real and offline: Merge PDFs,
+Split PDF, Extract pages, Compress PDF, Images to PDF, PDF to
+images, Page numbers, Watermark and Edit PDF — plus Open-with-Folio
+from Files/WhatsApp. PDF-to-PDF outputs are page images (labelled in
+the app), originals are never modified, and outputs can go to a
+chosen folder. Settings is rebuilt as a searchable menu of groups,
+each with its own page.
+
 ### PDF
 
 - **Printable PDF** (default): pages rendered exactly as previewed,
@@ -146,9 +166,10 @@ sha256sum -c sha256sums.txt
 - First launch: onboarding, a spotlight tour of the real options, a
   "You're all caught up" moment, then your choice of System, Dark or
   White theme.
-- Settings for appearance, writing, export, accessibility (larger
-  text, high contrast, reduce motion/transparency, larger touch
-  targets, haptics) and utility (storage, cache, backup/restore).
+- Settings for appearance, writing, export, tools, accessibility
+  (larger text, high contrast, reduce motion/transparency, larger
+  touch targets, haptics), storage & backup, and about — each group
+  its own page, with search and live summaries.
 - An About page with the developer's links — and something happens
   if you tap the logo too much. Don't unnecessarily tap the logo 😈
 
@@ -187,8 +208,10 @@ flutter test
 flutter build apk --debug     # development build (.dev app id)
 ```
 
-CI (`.github/workflows/ci.yml`) analyzes, tests and builds debug,
-release-test and phone arm64 APKs on every push to `main`.
+CI (`.github/workflows/ci.yml`) analyzes, tests and builds one
+standalone arm64-v8a release-mode test artifact
+(`Folio-phone-arm64`) on every push to `main` during v1.5.0
+development.
 
 ### Signing
 
@@ -202,7 +225,7 @@ It fails immediately if a secret is missing — a release build never
 falls back to debug signing. See [`docs/signing.md`](docs/signing.md)
 for the full setup.
 
-Application ID: `com.abybijo.folio` (debug: `com.abybijo.folio.dev`).
+Application ID: `com.folio.app` (debug: `com.folio.app.dev`).
 
 ## About the developer
 
@@ -212,8 +235,25 @@ Folio is built by **Aby Bijo**.
 - GitHub: [github.com/AbyBijo](https://github.com/AbyBijo)
 - Support: [buymeacoffee.com/AbyBijo](https://www.buymeacoffee.com/AbyBijo)
 
+## Contributors
+
+Folio is created and maintained by **Aby Bijo**. Everyone who
+improves it is credited in GitHub's
+[Contributors chart](https://github.com/AbyBijo/Folio/graphs/contributors)
+and here:
+
+- Aby Bijo — creator and maintainer
+
 ## License
 
-No license has been chosen yet, so default copyright applies despite
-this being a public repository. Bundled fonts are under the SIL Open
-Font License 1.1; see `assets/fonts/licenses/`.
+Folio is free and open source under the
+[GNU Affero General Public License v3.0](LICENSE) (AGPL-3.0).
+Copyright © 2026 Aby Bijo.
+
+Anyone may use, study, share and improve Folio. If you distribute
+it, a modified version, or run it as a service, you must keep the
+copyright and licence notices, credit the original project and
+Aby Bijo, and publish your complete source code under AGPL-3.0.
+
+Bundled fonts are under the SIL Open Font License 1.1; see
+`assets/fonts/licenses/`.
